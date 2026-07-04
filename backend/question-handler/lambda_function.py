@@ -42,7 +42,7 @@ def lambda_handler(event, context):
             response = questions_table.scan()
             questions = response.get('Items', [])
             
-        # Format lại dữ liệu trả về cho an toàn (loại bỏ các trường nhạy cảm nếu có)
+        # Format lại dữ liệu trả về và giữ các trường cần thiết cho Study Mode & Quiz
         formatted_questions = []
         for q in questions:
             formatted_questions.append({
@@ -50,7 +50,11 @@ def lambda_handler(event, context):
                 'category': q.get('category'),
                 'title': q.get('title'),
                 'difficulty': q.get('difficulty'),
-                'suggestedDuration': int(q.get('suggestedDuration', 120))
+                'suggestedDuration': int(q.get('suggestedDuration', 120)),
+                'sampleAnswer': q.get('sampleAnswer'),
+                'type': q.get('type'),
+                'topicId': q.get('topicId'),
+                'options': q.get('options') # hỗ trợ nhận diện trắc nghiệm
             })
             
         return {

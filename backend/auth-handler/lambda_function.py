@@ -1,6 +1,7 @@
 import json
 import boto3
 import os
+import datetime
 
 # Khởi tạo DynamoDB client
 dynamodb = boto3.resource('dynamodb')
@@ -40,45 +41,62 @@ def lambda_handler(event, context):
         user_id = body.get('userId')
         email = body.get('email')
         name = body.get('name', '')
+        avatar = body.get('avatar', 'avatar-01') # avatar mặc định là avatar-01
         
-        if not user_id or not email:
+        if not user_id:
             return {
                 'statusCode': 400,
                 'headers': headers,
-                'body': json.dumps({'message': 'userId and email are required fields'})
+                'body': json.dumps({'message': 'userId is required'})
             }
             
-        # Ghi dữ liệu người dùng vào DynamoDB
-        # Nếu đã tồn tại, sẽ cập nhật (overwrite)
-        table.put_item(
-            Item={
-                'userId': user_id,
-                'email': email,
-                'name': name,
-                'createdAt': boto3.resource('dynamodb').meta.client.generate_presigned_url.__self__._endpoint.host # (hoặc tạo timestamp ở python)
-            }
-        )
-        
-        # Tạo timestamp đơn giản bằng cách dùng ISO format
-        import datetime
         timestamp = datetime.datetime.utcnow().isoformat()
         
-        table.put_item(
-            Item={
-                'userId': user_id,
-                'email': email,
-                'name': name,
-                'createdAt': timestamp,
-                'updatedAt': timestamp
-            }
-        )
+        # Kiểm tra xem user đã tồn tại trong DB chưa
+        response = table.get_item(Key={'userId': user_id})
+        user_item = response.get('Item')
         
+        if user_item:
+            print(f"User {user_id} exists. Updating name and avatar...")
+            # Cập nhật thông tin mà không ghi đè email và createdAt
+            table.update_item(
+                Key={'userId': user_id},
+                UpdateExpression="set #nm = :nm, avatar = :av, updatedAt = :ua",
+                ExpressionAttributeNames={'#nm': 'name'},
+                ExpressionAttributeValues={
+                    ':nm': name,
+                    ':av': avatar,
+                    ':ua': timestamp
+                }
+            )
+        else:
+            print(f"User {user_id} does not exist. Creating new record...")
+            if not email:
+                return {
+                    'statusCode': 400,
+                    'headers': headers,
+                    'body': json.dumps({'message': 'email is required to create new user'})
+                }
+            # Tạo mới hoàn toàn
+            table.put_item(
+                Item={
+                    'userId': user_id,
+                    'email': email,
+                    'name': name,
+                    'avatar': avatar,
+                    'createdAt': timestamp,
+                    'updatedAt': timestamp
+                }
+            )
+            
         return {
             'statusCode': 200,
             'headers': headers,
             'body': json.dumps({
                 'message': 'User synchronized successfully',
-                'userId': user_id
+                'userId': user_id,
+                'name': name,
+                'avatar': avatar
             })
         }
         

@@ -16,16 +16,23 @@ export const InterviewRoom: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   
-  const question = location.state?.question as Question;
+  // Hỗ trợ cả 1 câu hỏi đơn lẻ (tương thích ngược) hoặc mảng câu hỏi (Mock Interview)
+  const stateQuestions = location.state?.questions as Question[];
+  const singleQuestion = location.state?.question as Question;
+  
+  const questions: Question[] = stateQuestions || (singleQuestion ? [singleQuestion] : []);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  
+  const question = questions[currentQuestionIndex];
   
   // Điều hướng về dashboard nếu không có thông tin câu hỏi
   useEffect(() => {
-    if (!question || !sessionId) {
+    if (questions.length === 0 || !sessionId) {
       navigate('/');
     }
-  }, [question, sessionId, navigate]);
+  }, [questions, sessionId, navigate]);
 
-  const [timeLeft, setTimeLeft] = useState(question?.suggestedDuration || 120);
+  const [timeLeft, setTimeLeft] = useState(120);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingStopped, setRecordingStopped] = useState(false);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
@@ -37,6 +44,18 @@ export const InterviewRoom: React.FC = () => {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Tự động cập nhật thời gian và reset ghi âm khi chuyển câu hỏi
+  useEffect(() => {
+    if (question) {
+      setTimeLeft(question.suggestedDuration || 120);
+      setAudioBlob(null);
+      setAudioUrl(null);
+      setRecordingStopped(false);
+      setIsRecording(false);
+      setError(null);
+    }
+  }, [currentQuestionIndex, question]);
 
   // Bộ đếm thời gian
   useEffect(() => {
@@ -106,7 +125,7 @@ export const InterviewRoom: React.FC = () => {
     setAudioBlob(null);
     setAudioUrl(null);
     setRecordingStopped(false);
-    setTimeLeft(question.suggestedDuration);
+    setTimeLeft(question.suggestedDuration || 120);
   };
 
   // Gửi câu trả lời
@@ -170,12 +189,16 @@ export const InterviewRoom: React.FC = () => {
         throw new Error('Không thể tải file âm thanh lên máy chủ S3.');
       }
 
-      console.log('Upload audio to S3 successfully.');
+      console.log("Upload audio to S3 successfully for question index:", currentQuestionIndex);
 
-      // 3. Chuyển sang màn hình kết quả và polling
-      navigate(`/results/${sessionId}`, {
-        state: { answerId }
-      });
+      // 3. Nếu còn câu hỏi tiếp theo -> chuyển câu hỏi. Nếu không -> chuyển sang màn hình kết quả
+      if (currentQuestionIndex < questions.length - 1) {
+        setCurrentQuestionIndex(prev => prev + 1);
+      } else {
+        navigate(`/results/${sessionId}`, {
+          state: { answerId }
+        });
+      }
 
     } catch (err: any) {
       console.error(err);
@@ -220,15 +243,23 @@ export const InterviewRoom: React.FC = () => {
         
         {/* Card câu hỏi */}
         <div className="bg-dark-900/40 border border-brand-500/10 rounded-3xl p-6 sm:p-8 shadow-xl shadow-brand-900/5 mt-4">
-          <div className="flex items-center gap-2 mb-4">
-            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-              question.difficulty === 'Easy' ? 'bg-emerald-950/30 border-emerald-500/20 text-emerald-400' :
-              question.difficulty === 'Medium' ? 'bg-amber-950/30 border-amber-500/20 text-amber-400' :
-              'bg-red-950/30 border-red-500/20 text-red-400'
-            }`}>
-              {question.difficulty}
-            </span>
-            <span className="text-xs text-gray-500 capitalize">Chủ đề: {question.category}</span>
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                question.difficulty === 'Easy' ? 'bg-emerald-950/30 border-emerald-500/20 text-emerald-400' :
+                question.difficulty === 'Medium' ? 'bg-amber-950/30 border-amber-500/20 text-amber-400' :
+                'bg-red-950/30 border-red-500/20 text-red-400'
+              }`}>
+                {question.difficulty}
+              </span>
+              <span className="text-xs text-gray-500 capitalize">Chủ đề: {question.category}</span>
+            </div>
+            
+            {questions.length > 1 && (
+              <span className="text-xs font-bold text-indigo-400">
+                Câu hỏi {currentQuestionIndex + 1} / {questions.length}
+              </span>
+            )}
           </div>
 
           <h2 className="text-xl sm:text-2xl font-extrabold text-white leading-relaxed mb-6">

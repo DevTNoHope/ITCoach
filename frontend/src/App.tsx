@@ -5,6 +5,9 @@ import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
 import { InterviewRoom } from './pages/InterviewRoom';
 import { ResultView } from './pages/ResultView';
+import { QuizPractice } from './pages/QuizPractice';
+import { Leaderboard } from './pages/Leaderboard';
+import { StudyRoom } from './pages/StudyRoom';
 
 // Protected Route Wrapper
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -40,6 +43,30 @@ function App() {
             element={
               <ProtectedRoute>
                 <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/quiz"
+            element={
+              <ProtectedRoute>
+                <QuizPractice />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/leaderboard"
+            element={
+              <ProtectedRoute>
+                <Leaderboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/study/:topicId"
+            element={
+              <ProtectedRoute>
+                <StudyRoom />
               </ProtectedRoute>
             }
           />
