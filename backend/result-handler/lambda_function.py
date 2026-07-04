@@ -10,6 +10,7 @@ TABLE_NAME_HISTORY = os.environ.get('DYNAMODB_TABLE_HISTORY', 'itcoach-history')
 
 answers_table = dynamodb.Table(TABLE_NAME_ANSWERS)
 history_table = dynamodb.Table(TABLE_NAME_HISTORY)
+gamification_table = dynamodb.Table(os.environ.get('DYNAMODB_TABLE_GAMIFICATION', 'itcoach-gamification'))
 
 class DecimalEncoder(json.JSONEncoder):
     def default(self, o):
@@ -38,15 +39,16 @@ def lambda_handler(event, context):
         }
         
     try:
-        # Lấy userId từ Cognito Claims
-        authorizer = event.get('requestContext', {}).get('authorizer', {})
-        claims = authorizer.get('claims', {})
+        # Lấy userId từ Cognito Claims an toàn
+        request_context = event.get('requestContext') or {}
+        authorizer = request_context.get('authorizer') or {}
+        claims = authorizer.get('claims') or {}
         user_id = claims.get('sub') or claims.get('username')
         
         query_params = event.get('queryStringParameters') or {}
         session_id = query_params.get('sessionId')
         
-        # 1. Nếu không truyền sessionId -> Lấy lịch sử phỏng vấn của user (summary)
+        # 1. Nếu không truyền sessionId -> Lấy lịch sử phỏng vấn của user (summary) + thông tin gamification
         if not session_id:
             if not user_id:
                 # Nếu chạy test offline
@@ -61,11 +63,21 @@ def lambda_handler(event, context):
             # Sắp xếp lịch sử theo timestamp giảm dần (mới nhất lên đầu)
             history_items.sort(key=lambda x: x.get('timestamp', ''), reverse=True)
             
+            # Lấy thông tin gamification
+            gamification = {}
+            try:
+                g_response = gamification_table.get_item(Key={'userId': user_id})
+                if g_response.get('Item'):
+                    gamification = g_response.get('Item')
+            except Exception as ge:
+                print("Error fetching gamification for user history:", str(ge))
+            
             return {
                 'statusCode': 200,
                 'headers': headers,
                 'body': json.dumps({
-                    'history': history_items
+                    'history': history_items,
+                    'gamification': gamification
                 }, cls=DecimalEncoder)
             }
             

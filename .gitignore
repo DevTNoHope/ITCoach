@@ -48,10 +48,38 @@ env/
 /backend/env/
 
 # 5. Python dependencies in Lambda folders
-# Chỉ commit file logic chính (lambda_function.py), không commit các package thư viện cài tay bằng pip
+# Chỉ commit file logic chính (lambda_function.py) và requirements.txt, không commit thư viện cài thêm
 /backend/ai-processor/*
 !/backend/ai-processor/lambda_function.py
 !/backend/ai-processor/requirements.txt
+
+/backend/answer-handler/*
+!/backend/answer-handler/lambda_function.py
+!/backend/answer-handler/requirements.txt
+
+/backend/auth-handler/*
+!/backend/auth-handler/lambda_function.py
+!/backend/auth-handler/requirements.txt
+
+/backend/gamification-handler/*
+!/backend/gamification-handler/lambda_function.py
+!/backend/gamification-handler/requirements.txt
+
+/backend/question-handler/*
+!/backend/question-handler/lambda_function.py
+!/backend/question-handler/requirements.txt
+
+/backend/quiz-handler/*
+!/backend/quiz-handler/lambda_function.py
+!/backend/quiz-handler/requirements.txt
+
+/backend/result-handler/*
+!/backend/result-handler/lambda_function.py
+!/backend/result-handler/requirements.txt
+
+/backend/session-handler/*
+!/backend/session-handler/lambda_function.py
+!/backend/session-handler/requirements.txt
 
 # 6. IDEs & Editors configurations
 # Bỏ qua cài đặt cá nhân của VSCode, JetBrains, OS
