@@ -1,0 +1,68 @@
+# ==========================================
+# ITCoach Project .gitignore
+# ==========================================
+
+# 1. Secrets & Environment Variables (MANDATORY)
+# Cấm tuyệt đối commit các file cấu hình chứa key bảo mật
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.pem
+*.key
+
+# 2. Node.js & Frontend dependencies
+# Bỏ qua node_modules và build output của Frontend
+node_modules/
+/frontend/node_modules/
+/frontend/dist/
+/frontend/build/
+.npm
+/frontend/.svelte-kit/
+/frontend/.next/
+/frontend/.nuxt/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# 3. AWS Lambda Build Packages & Temp files
+# Bỏ qua các file nén zip đóng gói deploy Lambda nặng nề
+*.zip
+/backend/**/*.zip
+/backend/**/tmp/
+/backend/**/out/
+
+# 4. Python Cache & Environment files
+# Bỏ qua cache biên dịch của Python và môi trường ảo
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+ENV/
+env/
+/backend/venv/
+/backend/env/
+
+# 5. Python dependencies in Lambda folders
+# Chỉ commit file logic chính (lambda_function.py), không commit các package thư viện cài tay bằng pip
+/backend/ai-processor/*
+!/backend/ai-processor/lambda_function.py
+!/backend/ai-processor/requirements.txt
+
+# 6. IDEs & Editors configurations
+# Bỏ qua cài đặt cá nhân của VSCode, JetBrains, OS
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+*.swo
+Thumbs.db
+Desktop.ini
+.DS_Store
