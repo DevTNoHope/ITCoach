@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { LogOut, BarChart3, ArrowRight, Award, History, Clock } from 'lucide-react';
+import { LogOut, BarChart3, ArrowRight, History, Flame, Trophy, Play, X, Award } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { fetchAuthSession } from 'aws-amplify/auth';
 
 interface Question {
   questionId: string;
   category: string;
+  topicId: string;
   title: string;
   difficulty: string;
   suggestedDuration: number;
+  type: string;
 }
 
 interface HistoryItem {
@@ -17,6 +19,14 @@ interface HistoryItem {
   timestamp: string;
   averageScore: number;
   totalQuestions: number;
+  category?: string;
+}
+
+interface GamificationStats {
+  xp: number;
+  level: number;
+  streak: number;
+  lastActiveDate?: string;
 }
 
 export const Dashboard: React.FC = () => {
@@ -25,10 +35,39 @@ export const Dashboard: React.FC = () => {
   
   const [questions, setQuestions] = useState<Question[]>([]);
   const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [gamification, setGamification] = useState<GamificationStats | null>(null);
   const [loadingQuestions, setLoadingQuestions] = useState(true);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [error, setError] = useState<string | null>(null);
+  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
+
+  // States hồ sơ cá nhân và đổi mật khẩu
+  const [userDisplayName, setUserDisplayName] = useState<string>('Học viên');
+  const [userAvatar, setUserAvatar] = useState<string>('avatar-01');
+  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<'profile' | 'password'>('profile');
+  const [editName, setEditName] = useState('');
+  const [editAvatar, setEditAvatar] = useState('avatar-01');
+  const [loadingSave, setLoadingSave] = useState(false);
+
+  // Mật khẩu state
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [loadingPass, setLoadingPass] = useState(false);
+
+  // Danh sách Avatar CSS & Emoji
+  const avatarsList = [
+    { id: 'avatar-01', emoji: '💻', name: 'Coder Boy', bg: 'bg-blue-600/20 border-blue-500 text-blue-400' },
+    { id: 'avatar-02', emoji: '👩‍💻', name: 'Coder Girl', bg: 'bg-pink-600/20 border-pink-500 text-pink-400' },
+    { id: 'avatar-03', emoji: '🤖', name: 'AI Helper', bg: 'bg-purple-600/20 border-purple-500 text-purple-400' },
+    { id: 'avatar-04', emoji: '🕵️', name: 'Security Hacker', bg: 'bg-emerald-600/20 border-emerald-500 text-emerald-400' },
+    { id: 'avatar-05', emoji: '🚀', name: 'DevOps Engine', bg: 'bg-orange-600/20 border-orange-500 text-orange-400' },
+    { id: 'avatar-06', emoji: '🦊', name: 'Git Master', bg: 'bg-yellow-600/20 border-yellow-500 text-yellow-400' },
+    { id: 'avatar-07', emoji: '⚡', name: 'Speed Runner', bg: 'bg-cyan-600/20 border-cyan-500 text-cyan-400' },
+    { id: 'avatar-08', emoji: '🎓', name: 'Fresher Coder', bg: 'bg-teal-600/20 border-teal-500 text-teal-400' }
+  ];
 
   const categories = [
     { id: 'all', name: 'Tất Cả', count: questions.length },
@@ -66,13 +105,33 @@ export const Dashboard: React.FC = () => {
         }
       }
 
+      const mapQuestionToTopic = (qId: string, category: string): string => {
+        if (qId === 'q-fe-001' || qId === 'q-fe-002') return 'topic-fe-react';
+        if (qId === 'q-fe-003') return 'topic-fe-html-css';
+        if (qId === 'q-be-001' || qId === 'q-be-003') return 'topic-be-api-rest';
+        if (qId === 'q-be-002') return 'topic-be-database';
+        if (qId === 'q-do-001') return 'topic-do-cicd';
+        if (qId === 'q-do-002') return 'topic-do-iac';
+        
+        if (category === 'frontend') return 'topic-fe-javascript';
+        if (category === 'backend') return 'topic-be-oop-design';
+        return 'topic-do-cicd';
+      };
+
+      let list: any[] = [];
       if (data && Array.isArray(data.questions)) {
-        setQuestions(data.questions);
+        list = data.questions;
       } else if (Array.isArray(data)) {
-        setQuestions(data);
-      } else {
-        setQuestions([]);
+        list = data;
       }
+
+      const normalized = list.map((q: any) => ({
+        ...q,
+        type: q.type || (q.options && q.options.length > 0 ? 'MULTIPLE_CHOICE' : 'ESSAY'),
+        topicId: q.topicId || mapQuestionToTopic(q.questionId, q.category)
+      }));
+
+      setQuestions(normalized);
     } catch (err: any) {
       console.error(err);
       setError(err.message || 'Lỗi kết nối server.');
@@ -116,6 +175,10 @@ export const Dashboard: React.FC = () => {
         } else {
           setHistory([]);
         }
+        
+        if (data && data.gamification) {
+          setGamification(data.gamification);
+        }
       }
     } catch (err) {
       console.error('Lỗi tải lịch sử:', err);
@@ -124,20 +187,118 @@ export const Dashboard: React.FC = () => {
     }
   };
 
+  const loadUserProfile = async () => {
+    try {
+      // Để lấy user attributes trong AWS Amplify v6
+      const { fetchUserAttributes } = await import('aws-amplify/auth');
+      const attributes = await fetchUserAttributes();
+      setUserDisplayName(attributes.name || user?.name || user?.email || 'Học viên');
+      setUserAvatar(attributes.picture || 'avatar-01');
+    } catch (e) {
+      console.error("Error loading user attributes:", e);
+      // Fallback
+      setUserDisplayName(user?.name || user?.email || 'Học viên');
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    if (!editName.trim()) {
+      alert('Tên hiển thị không được để trống!');
+      return;
+    }
+    try {
+      setLoadingSave(true);
+      const { updateUserAttributes } = await import('aws-amplify/auth');
+      await updateUserAttributes({
+        userAttributes: {
+          name: editName,
+          picture: editAvatar
+        }
+      });
+      
+      // Đồng bộ xuống DynamoDB
+      const session = await fetchAuthSession();
+      const token = session.tokens?.idToken?.toString();
+      const apiUrl = import.meta.env.VITE_API_URL;
+      
+      await fetch(`${apiUrl}/auth`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': token || ''
+        },
+        body: JSON.stringify({
+          userId: user?.userId,
+          name: editName,
+          avatar: editAvatar,
+          email: user?.email
+        })
+      });
+      
+      setUserDisplayName(editName);
+      setUserAvatar(editAvatar);
+      setIsSettingsModalOpen(false);
+      alert('Cập nhật hồ sơ cá nhân thành công!');
+    } catch (err: any) {
+      alert('Lỗi cập nhật hồ sơ: ' + (err.message || err));
+    } finally {
+      setLoadingSave(false);
+    }
+  };
+
+  const handlePasswordChange = async () => {
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      alert('Vui lòng điền đầy đủ thông tin mật khẩu!');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      alert('Xác nhận mật khẩu mới không trùng khớp!');
+      return;
+    }
+    try {
+      setLoadingPass(true);
+      const { updatePassword } = await import('aws-amplify/auth');
+      await updatePassword({
+        oldPassword: currentPassword,
+        newPassword: newPassword
+      });
+      alert('Đổi mật khẩu thành công!');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setIsSettingsModalOpen(false);
+    } catch (err: any) {
+      alert('Lỗi đổi mật khẩu: ' + (err.message || err));
+    } finally {
+      setLoadingPass(false);
+    }
+  };
+
+  const openSettings = () => {
+    setEditName(userDisplayName);
+    setEditAvatar(userAvatar);
+    setSettingsTab('profile');
+    setIsSettingsModalOpen(true);
+  };
+
   useEffect(() => {
     fetchQuestions();
     fetchHistory();
+    loadUserProfile();
   }, []);
 
-  const handleStartInterview = async (question: Question) => {
+
+
+  const handleStartMockSpecialtyInterview = async (category: string) => {
+    const targetCategory = category === 'all' ? 'frontend' : category;
     const apiUrl = import.meta.env.VITE_API_URL;
     if (!apiUrl) return;
     
     try {
+      setLoadingQuestions(true);
       const session = await fetchAuthSession();
       const token = session.tokens?.idToken?.toString();
       
-      // 1. Tạo session phỏng vấn mới
       const response = await fetch(`${apiUrl}/sessions`, {
         method: 'POST',
         headers: {
@@ -145,34 +306,49 @@ export const Dashboard: React.FC = () => {
           'Authorization': token || ''
         },
         body: JSON.stringify({
-          category: question.category
+          category: targetCategory,
+          type: 'MOCK',
+          questionCount: 3
         })
       });
       
-      if (!response.ok) throw new Error('Không thể khởi tạo phiên phỏng vấn');
+      if (!response.ok) throw new Error('Không thể khởi tạo buổi phỏng vấn thử');
       let sessionData = await response.json();
       
-      // Hỗ trợ tự động parse cho cả API Gateway Non-Proxy Integration
       if (sessionData && typeof sessionData.body === 'string' && sessionData.statusCode) {
         try {
           sessionData = JSON.parse(sessionData.body);
         } catch (e) {
-          console.error('Failed to parse nested body:', e);
+          console.error(e);
         }
       }
       
-      // 2. Chuyển sang phòng phỏng vấn
       navigate(`/interview/${sessionData.sessionId}`, {
-        state: { question }
+        state: { questions: sessionData.questions }
       });
     } catch (err: any) {
-      alert(err.message || 'Lỗi khởi tạo phỏng vấn.');
+      alert(err.message || 'Lỗi khởi tạo phỏng vấn thử.');
+    } finally {
+      setLoadingQuestions(false);
     }
   };
 
-  const filteredQuestions = selectedCategory === 'all' 
-    ? questions 
-    : questions.filter(q => q.category === selectedCategory);
+  const topicsList = [
+    { id: 'topic-fe-html-css', category: 'frontend', name: 'HTML & CSS', desc: 'Layout, responsive, Flexbox, Grid...' },
+    { id: 'topic-fe-javascript', category: 'frontend', name: 'JavaScript Core', desc: 'Scope, Closures, Promise, Async/Await...' },
+    { id: 'topic-fe-react', category: 'frontend', name: 'React.js', desc: 'Virtual DOM, Hooks, State Management...' },
+    
+    { id: 'topic-be-oop-design', category: 'backend', name: 'OOP & Patterns', desc: 'SOLID principles, Singleton, Factory...' },
+    { id: 'topic-be-api-rest', category: 'backend', name: 'REST API Design', desc: 'Thiết kế RESTful, JWT, HTTP status codes...' },
+    { id: 'topic-be-database', category: 'backend', name: 'Database & Caching', desc: 'Indexing tối ưu, Redis caching, SQL vs NoSQL...' },
+    
+    { id: 'topic-do-cicd', category: 'devops', name: 'CI/CD Pipelines', desc: 'CI/CD Concepts, GitHub Actions...' },
+    { id: 'topic-do-iac', category: 'devops', name: 'Infrastructure as Code', desc: 'Terraform, Ansible, CloudFormation...' }
+  ];
+
+  const filteredTopics = selectedCategory === 'all'
+    ? topicsList
+    : topicsList.filter(t => t.category === selectedCategory);
 
   return (
     <div className="min-h-screen bg-dark-950 text-gray-100">
@@ -190,9 +366,20 @@ export const Dashboard: React.FC = () => {
           </div>
           
           <div className="flex items-center gap-4">
-            <span className="text-sm text-gray-400 hidden sm:inline">
-              Chào, <strong className="text-white">{user?.name || user?.email}</strong>
-            </span>
+            <div 
+              onClick={openSettings}
+              className="flex items-center gap-2.5 cursor-pointer hover:opacity-85 transition-all group"
+            >
+              {/* Avatar circle */}
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center border text-sm font-bold shadow-md shadow-indigo-650/15 ${
+                avatarsList.find(a => a.id === userAvatar)?.bg || 'bg-indigo-600/20 border-indigo-500 text-indigo-400'
+              }`}>
+                {avatarsList.find(a => a.id === userAvatar)?.emoji || (userDisplayName ? userDisplayName[0].toUpperCase() : 'U')}
+              </div>
+              <span className="text-xs sm:text-sm text-gray-400 hidden sm:inline select-none">
+                Chào, <strong className="text-white group-hover:text-indigo-400 transition-colors">{userDisplayName}</strong>
+              </span>
+            </div>
             <button
               onClick={logout}
               className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-dark-800 text-xs font-semibold text-gray-400 hover:text-white hover:border-red-500/30 hover:bg-red-950/20 transition-all cursor-pointer"
@@ -210,49 +397,98 @@ export const Dashboard: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           
           {/* Box 1: Thống kê */}
-          <div className="md:col-span-2 bg-dark-900/50 border border-dark-800 rounded-3xl p-6 flex flex-col justify-between">
+          <div className="bg-dark-900/50 border border-dark-800 rounded-3xl p-6 flex flex-col justify-between">
             <div>
               <h2 className="text-lg font-bold flex items-center gap-2 text-white mb-4">
                 <BarChart3 className="w-5 h-5 text-brand-500" />
                 Tiến Trình Luyện Tập
               </h2>
-              <div className="grid grid-cols-3 gap-4 text-center mt-2">
-                <div className="bg-dark-950/60 p-4 border border-dark-850 rounded-2xl">
-                  <span className="text-2xl sm:text-3xl font-extrabold text-brand-500 block">
-                    {history.length}
-                  </span>
-                  <span className="text-[10px] sm:text-xs text-gray-400 uppercase tracking-wider font-semibold">
+              <div className="flex flex-col gap-3 mt-2">
+                <div className="bg-dark-950/60 p-3.5 border border-dark-850 rounded-2xl flex items-center justify-between">
+                  <span className="text-xs text-gray-400 uppercase tracking-wider font-semibold">
                     Phiên đã làm
                   </span>
+                  <span className="text-xl font-extrabold text-brand-500">
+                    {history.length}
+                  </span>
                 </div>
-                <div className="bg-dark-950/60 p-4 border border-dark-850 rounded-2xl">
-                  <span className="text-2xl sm:text-3xl font-extrabold text-emerald-500 block">
+                <div className="bg-dark-950/60 p-3.5 border border-dark-850 rounded-2xl flex items-center justify-between">
+                  <span className="text-xs text-gray-400 uppercase tracking-wider font-semibold">
+                    Điểm TB
+                  </span>
+                  <span className="text-xl font-extrabold text-emerald-500">
                     {history.length > 0 
                       ? (history.reduce((acc, h) => acc + h.averageScore, 0) / history.length).toFixed(1) 
                       : '0.0'}
                   </span>
-                  <span className="text-[10px] sm:text-xs text-gray-400 uppercase tracking-wider font-semibold">
-                    Điểm TB
-                  </span>
                 </div>
-                <div className="bg-dark-950/60 p-4 border border-dark-850 rounded-2xl">
-                  <span className="text-2xl sm:text-3xl font-extrabold text-purple-400 block">
-                    {questions.length}
-                  </span>
-                  <span className="text-[10px] sm:text-xs text-gray-400 uppercase tracking-wider font-semibold">
+                <div className="bg-dark-950/60 p-3.5 border border-dark-850 rounded-2xl flex items-center justify-between">
+                  <span className="text-xs text-gray-400 uppercase tracking-wider font-semibold">
                     Tổng câu hỏi
+                  </span>
+                  <span className="text-xl font-extrabold text-purple-400">
+                    {questions.length}
                   </span>
                 </div>
               </div>
             </div>
-            
-            <div className="mt-6 pt-4 border-t border-dark-800/60 flex items-center gap-3 text-xs text-gray-400">
-              <Award className="w-4 h-4 text-yellow-500" />
-              <span>Chăm chỉ luyện tập để cải thiện kỹ năng phỏng vấn của bạn mỗi ngày!</span>
+          </div>
+
+          {/* Box 2: Đấu Trường & Thành Tích (Gamification) */}
+          <div className="bg-dark-900/50 border border-dark-800 rounded-3xl p-6 flex flex-col justify-between">
+            <div>
+              <h2 className="text-lg font-bold flex items-center gap-2 text-white mb-3">
+                <Trophy className="w-5 h-5 text-amber-500" />
+                Đấu Trường ITCoach
+              </h2>
+              
+              <div className="grid grid-cols-2 gap-3 mb-4 mt-2">
+                <div className="bg-dark-950/60 p-3 border border-dark-850 rounded-2xl text-center">
+                  <span className="text-[10px] text-gray-400 block mb-1">Cấp độ hiện tại</span>
+                  <span className="text-lg font-black text-indigo-400">LV {gamification?.level || 1}</span>
+                </div>
+                <div className="bg-dark-950/60 p-3 border border-dark-850 rounded-2xl text-center flex flex-col items-center justify-center">
+                  <span className="text-[10px] text-gray-400 block mb-1">Streak liên tục</span>
+                  <span className="text-xs font-bold text-orange-400 flex items-center justify-center">
+                    <Flame className="w-4 h-4 mr-0.5 fill-orange-500 text-orange-500" />
+                    {gamification?.streak || 0} ngày
+                  </span>
+                </div>
+              </div>
+
+              <div className="mb-4 bg-dark-950/40 p-3.5 border border-dark-850/60 rounded-2xl">
+                <div className="flex items-center justify-between text-xs mb-1.5">
+                  <span className="text-gray-400">Tiến trình XP</span>
+                  <span className="font-bold text-slate-300">{gamification?.xp || 0} XP</span>
+                </div>
+                <div className="w-full bg-dark-850 h-2 rounded-full overflow-hidden">
+                  <div 
+                    className="bg-gradient-to-r from-indigo-500 to-purple-500 h-full transition-all duration-300"
+                    style={{ width: `${(((gamification?.xp || 0) % 150) / 150) * 100}%` }}
+                  ></div>
+                </div>
+                <span className="text-[9px] text-gray-500 mt-1 block">Còn {150 - ((gamification?.xp || 0) % 150)} XP để lên cấp</span>
+              </div>
+            </div>
+
+            <div className="space-y-2 mt-2">
+              <button
+                onClick={() => navigate('/quiz')}
+                className="w-full py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white rounded-xl shadow-md shadow-indigo-600/10 transition-all flex items-center justify-center gap-1 cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5 fill-white" />
+                Luyện Trắc Nghiệm
+              </button>
+              <button
+                onClick={() => navigate('/leaderboard')}
+                className="w-full py-2 bg-dark-950 hover:bg-dark-850 border border-dark-850 hover:border-dark-750 text-xs font-bold text-slate-300 hover:text-white rounded-xl transition-all cursor-pointer"
+              >
+                Bảng Xếp Hạng (Leaderboard)
+              </button>
             </div>
           </div>
 
-          {/* Box 2: Thông tin nhanh */}
+          {/* Box 3: Lịch Sử Luyện Tập */}
           <div className="bg-dark-900/50 border border-dark-800 rounded-3xl p-6 flex flex-col justify-between">
             <div>
               <h2 className="text-lg font-bold flex items-center gap-2 text-white mb-2">
@@ -275,7 +511,10 @@ export const Dashboard: React.FC = () => {
                           <p className="text-[10px] text-gray-500">{new Date(item.timestamp).toLocaleDateString('vi-VN')}</p>
                         </div>
                       </div>
-                      <span className="px-2 py-1 bg-brand-950/50 border border-brand-900/50 text-brand-400 font-bold rounded-lg">
+                      <span 
+                        onClick={() => navigate(`/results/${item.sessionId}`)}
+                        className="px-2 py-1 bg-brand-950/50 border border-brand-900/50 text-brand-400 font-bold rounded-lg cursor-pointer hover:bg-brand-900/30 transition-all"
+                      >
                         {item.averageScore.toFixed(1)} đ
                       </span>
                     </div>
@@ -285,8 +524,8 @@ export const Dashboard: React.FC = () => {
             </div>
 
             <button
-              onClick={() => alert('Xem toàn bộ lịch sử đang được phát triển!')}
-              className="w-full py-2 bg-dark-950 hover:bg-dark-800 border border-dark-800 text-xs font-semibold text-gray-300 rounded-xl transition-all mt-4 cursor-pointer"
+              onClick={() => setIsHistoryModalOpen(true)}
+              className="w-full py-2 bg-dark-950 hover:bg-dark-850 border border-dark-850 text-xs font-semibold text-gray-300 rounded-xl transition-all mt-4 cursor-pointer"
             >
               Xem tất cả lịch sử
             </button>
@@ -294,37 +533,48 @@ export const Dashboard: React.FC = () => {
 
         </div>
 
-        {/* Categories Toggles & Question List */}
+        {/* Categories Toggles & Topics List */}
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-dark-800 pb-4">
             <div>
-              <h2 className="text-2xl font-extrabold text-white">Thư Viện Câu Hỏi</h2>
-              <p className="text-sm text-gray-400">Chọn câu hỏi theo chủ đề để bắt đầu luyện tập phỏng vấn</p>
+              <h2 className="text-2xl font-extrabold text-white">Chọn stack, luyện đúng trọng tâm</h2>
+              <p className="text-sm text-gray-400">Chọn chủ đề chuyên ngành để học lý thuyết hoặc bắt đầu Mock Interview theo Lĩnh vực</p>
             </div>
             
-            {/* Category tabs */}
-            <div className="flex flex-wrap gap-2">
-              {categories.map((cat) => (
-                <button
-                  key={cat.id}
-                  onClick={() => setSelectedCategory(cat.id)}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                    selectedCategory === cat.id
-                      ? 'bg-brand-600 border-brand-500 text-white shadow-md shadow-brand-600/20'
-                      : 'bg-dark-900 border-dark-850 text-gray-400 hover:text-white hover:border-dark-700'
-                  }`}
-                >
-                  {cat.name} ({cat.count})
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Category tabs */}
+              <div className="flex flex-wrap gap-2">
+                {categories.map((cat) => (
+                  <button
+                    key={cat.id}
+                    onClick={() => setSelectedCategory(cat.id)}
+                    className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                      selectedCategory === cat.id
+                        ? 'bg-indigo-600 border-indigo-500 text-white shadow-md shadow-indigo-600/20'
+                        : 'bg-dark-900 border-dark-850 text-gray-400 hover:text-white hover:border-dark-700'
+                    }`}
+                  >
+                    {cat.name}
+                  </button>
+                ))}
+              </div>
+              
+              {/* Nút phỏng vấn thử theo lĩnh vực */}
+              <button
+                onClick={() => handleStartMockSpecialtyInterview(selectedCategory)}
+                className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white rounded-xl shadow-lg shadow-indigo-600/25 transition-all flex items-center gap-1 cursor-pointer"
+              >
+                <Play className="w-3 h-3 fill-white" />
+                Mock Interview {selectedCategory !== 'all' ? selectedCategory.toUpperCase() : 'FRONTEND'}
+              </button>
             </div>
           </div>
 
-          {/* Question Grid */}
+          {/* Topics Grid */}
           {loadingQuestions ? (
             <div className="flex flex-col items-center justify-center py-16">
-              <div className="w-8 h-8 border-2 border-brand-600/30 border-t-brand-500 rounded-full animate-spin mb-3"></div>
-              <p className="text-sm text-gray-500">Đang tải danh sách câu hỏi...</p>
+              <div className="w-8 h-8 border-2 border-indigo-600/30 border-t-indigo-500 rounded-full animate-spin mb-3"></div>
+              <p className="text-sm text-gray-500">Đang tải danh sách chủ đề...</p>
             </div>
           ) : error ? (
             <div className="text-center py-12 bg-red-950/20 border border-red-500/20 rounded-3xl p-6 text-red-200">
@@ -333,58 +583,305 @@ export const Dashboard: React.FC = () => {
                 Thử lại
               </button>
             </div>
-          ) : filteredQuestions.length === 0 ? (
+          ) : filteredTopics.length === 0 ? (
             <div className="text-center py-16 text-gray-500">
-              Không tìm thấy câu hỏi nào thuộc danh mục này.
+              Không tìm thấy chủ đề nào thuộc danh mục này.
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {filteredQuestions.map((q) => (
-                <div
-                  key={q.questionId}
-                  className="bg-dark-900/40 border border-dark-850 hover:border-brand-600/30 rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 hover:shadow-lg hover:shadow-brand-900/5 group"
-                >
-                  <div className="space-y-3">
-                    {/* Badge Difficulty */}
-                    <div className="flex items-center justify-between">
-                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                        q.difficulty === 'Easy' ? 'bg-emerald-950/30 border-emerald-500/20 text-emerald-400' :
-                        q.difficulty === 'Medium' ? 'bg-amber-950/30 border-amber-500/20 text-amber-400' :
-                        'bg-red-950/30 border-red-500/20 text-red-400'
-                      }`}>
-                        {q.difficulty}
-                      </span>
-                      <span className="flex items-center gap-1 text-[10px] text-gray-500">
-                        <Clock className="w-3.5 h-3.5" />
-                        {q.suggestedDuration} giây
-                      </span>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredTopics.map((topic) => {
+                // Đếm số lượng câu hỏi tự luận của chủ đề này trong DB
+                const essayCount = questions.filter(q => q.topicId === topic.id && q.type === 'ESSAY').length;
+                return (
+                  <div
+                    key={topic.id}
+                    className="bg-dark-900/40 border border-dark-850 hover:border-indigo-600/30 rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 hover:shadow-lg hover:shadow-indigo-900/5 group"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold border bg-indigo-950/30 border-indigo-500/20 text-indigo-400 capitalize">
+                          {topic.category}
+                        </span>
+                        <span className="text-[10px] text-gray-500 font-semibold">
+                          {essayCount} câu tự luận
+                        </span>
+                      </div>
+
+                      <h3 className="text-base sm:text-lg font-bold text-white leading-snug group-hover:text-indigo-400 transition-colors">
+                        {topic.name}
+                      </h3>
+                      <p className="text-xs text-gray-400 line-clamp-2">
+                        {topic.desc}
+                      </p>
                     </div>
 
-                    <h3 className="text-base sm:text-lg font-bold text-white leading-snug group-hover:text-brand-400 transition-colors">
-                      {q.title}
-                    </h3>
+                    <div className="mt-6 pt-4 border-t border-dark-850 flex items-center justify-between gap-3">
+                      <button
+                        onClick={() => navigate(`/quiz?category=${topic.category}&topicId=${topic.id}`)}
+                        className="flex-1 py-2 bg-dark-950 hover:bg-dark-850 border border-dark-800 text-xs font-semibold text-gray-400 hover:text-white rounded-xl transition-all cursor-pointer"
+                      >
+                        Trắc nghiệm
+                      </button>
+                      <button
+                        onClick={() => navigate(`/study/${topic.id}`)}
+                        className="flex-1 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white rounded-xl shadow-md shadow-indigo-600/10 transition-all flex items-center justify-center gap-1 cursor-pointer"
+                      >
+                        Học lý thuyết
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
-
-                  <div className="mt-6 pt-4 border-t border-dark-850 flex items-center justify-between">
-                    <span className="text-xs text-gray-500 capitalize">
-                      Chủ đề: <strong className="text-gray-400">{q.category}</strong>
-                    </span>
-                    <button
-                      onClick={() => handleStartInterview(q)}
-                      className="flex items-center gap-1 px-4 py-2 bg-dark-950 hover:bg-brand-600 border border-dark-800 hover:border-brand-500 text-xs font-semibold text-gray-300 hover:text-white rounded-xl transition-all duration-300 cursor-pointer"
-                    >
-                      Bắt đầu luyện tập
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
         </div>
 
       </main>
+
+      {/* MODAL LỊCH SỬ LUYỆN TẬP TOÀN BỘ */}
+      {isHistoryModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fade-in">
+          <div className="bg-dark-900 border border-dark-800 rounded-3xl p-6 sm:p-8 max-w-2xl w-full max-h-[85vh] flex flex-col justify-between shadow-2xl relative">
+            
+            {/* Close Button */}
+            <button
+              onClick={() => setIsHistoryModalOpen(false)}
+              className="absolute top-4 right-4 text-gray-500 hover:text-white p-1 hover:bg-dark-800 rounded-xl transition-all cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {/* Header */}
+            <div className="pb-4 border-b border-dark-800 flex items-center gap-2">
+              <History className="w-5 h-5 text-indigo-400" />
+              <h3 className="text-lg font-bold text-white uppercase tracking-wider">
+                Lịch sử luyện tập của bạn
+              </h3>
+            </div>
+
+            {/* Body - List of history */}
+            <div className="flex-1 overflow-y-auto my-6 pr-2 space-y-3">
+              {history.length === 0 ? (
+                <div className="text-center py-12 text-sm text-gray-500">
+                  Bạn chưa thực hiện phiên luyện tập nào.
+                </div>
+              ) : (
+                history.map((item) => (
+                  <div
+                    key={item.sessionId}
+                    className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 bg-dark-950/50 border border-dark-850 hover:border-indigo-650/30 rounded-2xl transition-all gap-4 animate-slide-up"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-dark-900 border border-dark-850 flex items-center justify-center shrink-0">
+                        <History className="w-5 h-5 text-gray-400" />
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-white text-sm">
+                          Session #{item.sessionId.slice(-6).toUpperCase()}
+                        </h4>
+                        <p className="text-[10px] text-gray-500 mt-0.5">
+                          {new Date(item.timestamp).toLocaleString('vi-VN')}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between sm:justify-end gap-3.5 border-t sm:border-t-0 border-dark-850/60 pt-3 sm:pt-0">
+                      <span className="px-2.5 py-0.5 bg-indigo-950/45 border border-indigo-500/25 text-indigo-400 text-[10px] font-bold rounded-md uppercase">
+                        {item.category || 'chung'}
+                      </span>
+                      <button
+                        onClick={() => {
+                          setIsHistoryModalOpen(false);
+                          navigate(`/results/${item.sessionId}`);
+                        }}
+                        className="py-1.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white rounded-xl shadow-md shadow-indigo-600/10 transition-all cursor-pointer"
+                      >
+                        Xem kết quả ({item.averageScore.toFixed(1)} đ)
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="pt-4 border-t border-dark-800 flex justify-end">
+              <button
+                onClick={() => setIsHistoryModalOpen(false)}
+                className="py-2 px-5 bg-dark-950 hover:bg-dark-850 border border-dark-800 text-xs font-bold text-gray-400 hover:text-white rounded-xl transition-all cursor-pointer"
+              >
+                Đóng
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+      {/* MODAL THIẾT LẬP TÀI KHOẢN (SETTINGS MODAL) */}
+      {isSettingsModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fade-in">
+          <div className="bg-dark-900 border border-dark-800 rounded-3xl p-6 sm:p-8 max-w-lg w-full flex flex-col justify-between shadow-2xl relative animate-scale-up">
+            
+            {/* Close Button */}
+            <button
+              onClick={() => setIsSettingsModalOpen(false)}
+              className="absolute top-4 right-4 text-gray-500 hover:text-white p-1 hover:bg-dark-800 rounded-xl transition-all cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {/* Title */}
+            <h3 className="text-lg font-bold text-white uppercase tracking-wider mb-6 pb-2 border-b border-dark-800 flex items-center gap-2">
+              <Award className="w-5 h-5 text-indigo-400" />
+              Thiết lập tài khoản
+            </h3>
+
+            {/* Tabs Toggle */}
+            <div className="flex border-b border-dark-850 mb-6 gap-2">
+              <button
+                onClick={() => setSettingsTab('profile')}
+                className={`py-2 px-4 text-xs font-bold transition-all border-b-2 cursor-pointer ${
+                  settingsTab === 'profile'
+                    ? 'border-indigo-500 text-indigo-400'
+                    : 'border-transparent text-gray-400 hover:text-white'
+                }`}
+              >
+                Hồ sơ cá nhân
+              </button>
+              <button
+                onClick={() => setSettingsTab('password')}
+                className={`py-2 px-4 text-xs font-bold transition-all border-b-2 cursor-pointer ${
+                  settingsTab === 'password'
+                    ? 'border-indigo-500 text-indigo-400'
+                    : 'border-transparent text-gray-400 hover:text-white'
+                }`}
+              >
+                Bảo mật & Mật khẩu
+              </button>
+            </div>
+
+            {/* TAB CONTENT: PROFILE */}
+            {settingsTab === 'profile' && (
+              <div className="space-y-5 flex-1">
+                {/* Tên hiển thị */}
+                <div className="space-y-2">
+                  <label className="text-xs text-gray-400 font-bold uppercase tracking-wider">Tên hiển thị</label>
+                  <input
+                    type="text"
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    placeholder="Nhập tên hiển thị của bạn..."
+                    className="w-full py-2.5 px-4 bg-dark-950/60 border border-dark-850 focus:border-indigo-500 text-slate-200 text-sm rounded-xl outline-none transition-all"
+                  />
+                </div>
+
+                {/* Avatar selection grid */}
+                <div className="space-y-3">
+                  <label className="text-xs text-gray-400 font-bold uppercase tracking-wider block">Chọn ảnh đại diện</label>
+                  <div className="grid grid-cols-4 gap-3">
+                    {avatarsList.map((av) => (
+                      <button
+                        key={av.id}
+                        onClick={() => setEditAvatar(av.id)}
+                        className={`p-3 rounded-2xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
+                          editAvatar === av.id
+                            ? 'bg-indigo-600/20 border-indigo-500 scale-105 shadow-md shadow-indigo-600/10'
+                            : 'bg-dark-950/40 border-dark-850 hover:border-dark-750'
+                        }`}
+                      >
+                        <span className="text-2xl">{av.emoji}</span>
+                        <span className="text-[9px] text-gray-500 text-center font-medium leading-none block truncate max-w-full">{av.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-6 border-t border-dark-800 flex justify-end gap-3">
+                  <button
+                    onClick={() => setIsSettingsModalOpen(false)}
+                    className="py-2 px-5 bg-dark-950 hover:bg-dark-850 border border-dark-800 text-xs font-bold text-gray-400 hover:text-white rounded-xl transition-all cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    onClick={handleSaveProfile}
+                    disabled={loadingSave}
+                    className="py-2 px-5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white rounded-xl shadow-md shadow-indigo-600/10 transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    {loadingSave ? 'Đang lưu...' : 'Lưu hồ sơ'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* TAB CONTENT: PASSWORD */}
+            {settingsTab === 'password' && (
+              <div className="space-y-5 flex-1">
+                {/* Mật khẩu cũ */}
+                <div className="space-y-2">
+                  <label className="text-xs text-gray-400 font-bold uppercase tracking-wider">Mật khẩu hiện tại</label>
+                  <input
+                    type="password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full py-2.5 px-4 bg-dark-950/60 border border-dark-850 focus:border-indigo-500 text-slate-200 text-sm rounded-xl outline-none transition-all"
+                  />
+                </div>
+
+                {/* Mật khẩu mới */}
+                <div className="space-y-2">
+                  <label className="text-xs text-gray-400 font-bold uppercase tracking-wider">Mật khẩu mới</label>
+                  <input
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full py-2.5 px-4 bg-dark-950/60 border border-dark-850 focus:border-indigo-500 text-slate-200 text-sm rounded-xl outline-none transition-all"
+                  />
+                </div>
+
+                {/* Xác nhận mật khẩu mới */}
+                <div className="space-y-2">
+                  <label className="text-xs text-gray-400 font-bold uppercase tracking-wider">Xác nhận mật khẩu mới</label>
+                  <input
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full py-2.5 px-4 bg-dark-950/60 border border-dark-850 focus:border-indigo-500 text-slate-200 text-sm rounded-xl outline-none transition-all"
+                  />
+                </div>
+
+                <div className="pt-6 border-t border-dark-800 flex justify-end gap-3">
+                  <button
+                    onClick={() => {
+                      setCurrentPassword('');
+                      setNewPassword('');
+                      setConfirmPassword('');
+                      setIsSettingsModalOpen(false);
+                    }}
+                    className="py-2 px-5 bg-dark-950 hover:bg-dark-850 border border-dark-800 text-xs font-bold text-gray-400 hover:text-white rounded-xl transition-all cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    onClick={handlePasswordChange}
+                    disabled={loadingPass}
+                    className="py-2 px-5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white rounded-xl shadow-md shadow-indigo-600/10 transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    {loadingPass ? 'Đang cập nhật...' : 'Đổi mật khẩu'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+          </div>
+        </div>
+      )}
     </div>
   );
 };
