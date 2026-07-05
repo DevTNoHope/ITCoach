@@ -166,7 +166,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await signInWithRedirect({ 
         provider: { custom: 'GoogleOIDC' },
         options: {
-          prompt: 'select_account'
+          prompt: 'select_account' as any
         }
       });
     } catch (error) {

@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search } from 'lucide-react'
-import type { Category } from '../../types/topic'
+import type { Category, Topic } from '../../types/topic'
 import topicsData from '../../data/topics'
 import FilterTabs from './FilterTabs'
 import TopicGrid from './TopicGrid'
@@ -10,10 +10,82 @@ import { useLang } from '../../context/LanguageContext'
 export default function TopicSection() {
   const [activeCategory, setActiveCategory] = useState<Category>('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [topics, setTopics] = useState<Topic[]>(topicsData)
   const navigate = useNavigate()
   const { t } = useLang()
 
-  const filteredTopics = topicsData.filter((topic) => {
+  useEffect(() => {
+    const fetchQuestionsCount = async () => {
+      const apiUrl = import.meta.env.VITE_API_URL
+      if (!apiUrl) return
+
+      try {
+        const response = await fetch(`${apiUrl}/questions`)
+        if (response.ok) {
+          let questions = await response.json()
+          // Support non-proxy integration response
+          if (questions && typeof questions.body === 'string' && questions.statusCode) {
+            questions = JSON.parse(questions.body)
+          }
+
+          if (Array.isArray(questions)) {
+            const counts: Record<string, number> = {}
+            
+            // Initialize count to 0 for all topics
+            topicsData.forEach((topic) => {
+              counts[topic.id] = 0
+            })
+
+            const mapBackendTopicToFrontendTopicId = (backendTopicId: string): string[] => {
+              const tid = (backendTopicId || '').toLowerCase()
+              
+              if (tid.includes('react')) return ['react']
+              if (tid.includes('javascript')) return ['javascript']
+              if (tid.includes('html-css')) return ['html', 'css']
+              if (tid.includes('oop-design')) return ['design-patterns']
+              if (tid.includes('api-rest')) return ['nodejs', 'nestjs']
+              if (tid.includes('database')) return ['database', 'postgresql']
+              if (tid.includes('cicd')) return ['cicd', 'git']
+              if (tid.includes('iac')) return ['aws-cloud', 'docker-k8s']
+              
+              return []
+            }
+
+            questions.forEach((q: any) => {
+              let fTopicIds: string[] = []
+              if (q.topicId) {
+                fTopicIds = mapBackendTopicToFrontendTopicId(q.topicId)
+              } else if (q.category) {
+                const cat = q.category.toLowerCase()
+                if (cat === 'frontend') fTopicIds = ['javascript']
+                else if (cat === 'backend') fTopicIds = ['nodejs']
+                else if (cat === 'devops' || cat === 'architecture') fTopicIds = ['docker-k8s']
+              }
+
+              fTopicIds.forEach((id) => {
+                if (counts[id] !== undefined) {
+                  counts[id] += 1
+                }
+              })
+            })
+
+            const updatedTopics = topicsData.map((topic) => ({
+              ...topic,
+              count: counts[topic.id] !== undefined ? counts[topic.id] : 0,
+            }))
+
+            setTopics(updatedTopics)
+          }
+        }
+      } catch (err) {
+        console.warn('Error fetching questions count for topics:', err)
+      }
+    }
+
+    fetchQuestionsCount()
+  }, [])
+
+  const filteredTopics = topics.filter((topic) => {
     const matchesCategory =
       activeCategory === 'all' || topic.category === activeCategory
     const matchesSearch =
@@ -91,3 +163,4 @@ export default function TopicSection() {
     </section>
   )
 }
+

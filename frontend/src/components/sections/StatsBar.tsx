@@ -1,12 +1,80 @@
+import { useEffect, useState } from 'react'
 import { useLang } from '../../context/LanguageContext'
 
 export default function StatsBar() {
   const { t } = useLang()
+  const [statsData, setStatsData] = useState({
+    questions: '2,484',
+    topics: '48',
+    devs: '5,302+',
+  })
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      const apiUrl = import.meta.env.VITE_API_URL
+      if (!apiUrl) return
+
+      try {
+        // Fetch questions count & calculate topics count
+        const questionsRes = await fetch(`${apiUrl}/questions`)
+        if (questionsRes.ok) {
+          let questionsData = await questionsRes.json()
+          // Support non-proxy integration response
+          if (questionsData && typeof questionsData.body === 'string' && questionsData.statusCode) {
+            questionsData = JSON.parse(questionsData.body)
+          }
+
+          if (Array.isArray(questionsData)) {
+            const totalQuestions = questionsData.length
+            
+            // Extract unique topicIds
+            const uniqueTopics = new Set(
+              questionsData
+                .map((q: any) => q.topicId)
+                .filter((id: any) => id)
+            )
+            const totalTopics = uniqueTopics.size > 0 ? uniqueTopics.size : 8
+
+            setStatsData(prev => ({
+              ...prev,
+              questions: totalQuestions.toLocaleString(),
+              topics: totalTopics.toString(),
+            }))
+          }
+        }
+      } catch (err) {
+        console.warn('Error fetching questions stats:', err)
+      }
+
+      try {
+        // Fetch leaderboard to count active developers
+        const leaderboardRes = await fetch(`${apiUrl}/leaderboard`)
+        if (leaderboardRes.ok) {
+          let leaderboardData = await leaderboardRes.json()
+          if (leaderboardData && typeof leaderboardData.body === 'string' && leaderboardData.statusCode) {
+            leaderboardData = JSON.parse(leaderboardData.body)
+          }
+
+          if (leaderboardData && Array.isArray(leaderboardData.leaderboard)) {
+            const totalDevs = leaderboardData.leaderboard.length
+            setStatsData(prev => ({
+              ...prev,
+              devs: totalDevs > 0 ? `${totalDevs}+` : prev.devs,
+            }))
+          }
+        }
+      } catch (err) {
+        console.warn('Error fetching leaderboard stats:', err)
+      }
+    }
+
+    fetchStats()
+  }, [])
 
   const stats = [
-    { number: '2,484', label: t.stats.questions },
-    { number: '48', label: t.stats.topics },
-    { number: '5,302+', label: t.stats.devs },
+    { number: statsData.questions, label: t.stats.questions },
+    { number: statsData.topics, label: t.stats.topics },
+    { number: statsData.devs, label: t.stats.devs },
   ]
 
   return (
@@ -36,3 +104,4 @@ export default function StatsBar() {
     </div>
   )
 }
+
