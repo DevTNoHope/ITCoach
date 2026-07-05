@@ -46,3 +46,25 @@
 - **Fix Applied**: Viết script tự động hóa [create_tables.py](file:///d:/ITCoach/backend/scripts/create_tables.py) để tự động tạo 5 bảng DynamoDB chuẩn chỉnh. Đã chạy script tạo bảng thành công và nạp dữ liệu (seed) câu hỏi thành công.
 - **Prevention**: Thêm kiểm tra sự tồn tại của bảng trước khi batch write trong script Python.
 - **Status**: Fixed
+
+---
+
+## [2026-07-05 17:50] - File audio ghi âm WebM bị Canceled do chuyển trang sớm trong Mock Interview
+
+- **Type**: Logic
+- **Severity**: Critical
+- **File**: `frontend/src/pages/InterviewRoom.tsx`
+- **Agent**: @orchestrator
+- **Root Cause**: Khi người dùng làm phiên phỏng vấn nhiều câu hỏi (Mock Interview), ở câu hỏi cuối cùng sau khi bấm nộp bài, Frontend đã điều hướng (`navigate`) ngay lập tức sang trang kết quả `/results/${sessionId}`. Điều này khiến cho trình duyệt ngắt kết nối và tự động hủy bỏ (`Status: canceled` trong Network) toàn bộ các tiến trình upload file ghi âm WebM lên S3 đang chạy dở của các câu hỏi trước đó và câu cuối cùng. Kết quả là S3 không có file audio ➜ AI Processor (Lambda) báo `FAILED` cho cả 3 câu.
+- **Error Message**: 
+  ```
+  Status: (canceled) / Failed in Chrome DevTools for PUT WebM requests.
+  ```
+- **Fix Applied**: 
+  1. Cải tiến `InterviewRoom.tsx`: Các câu hỏi trước câu cuối sẽ upload S3 chạy ngầm (background Promise) và đẩy vào một hàng đợi (`uploadPromisesRef`). Giao diện lập tức chuyển sang câu tiếp theo mượt mà.
+  2. Ở câu hỏi cuối cùng, hệ thống hiển thị màn hình Loading và sử dụng `Promise.all` để chờ toàn bộ hàng đợi upload ngầm + câu cuối cùng tải lên S3 thành công 100% rồi mới điều hướng sang trang kết quả.
+  3. Cải tiến `ResultView.tsx`: Fetch API `/questions` để tự động map `questionId` sang tiêu đề thực tế của câu hỏi, sửa hoàn toàn lỗi hiển thị `"Câu hỏi tự luận"` chung chung khi status của câu hỏi là `FAILED` hoặc `PENDING`.
+  4. Sửa đổi Lambda `itcoach-ai-processor`: Thêm cơ chế retry/sleep 5 lần (mỗi lần cách nhau 2 giây) khi download tệp WebM từ S3 về `/tmp`, triệt tiêu hoàn toàn Race Condition khi SQS kích hoạt Lambda AI xử lý trước khi Client upload file WebM xong.
+- **Prevention**: Luôn đảm bảo tất cả các tác vụ bất đồng bộ tải file lên S3 hoàn tất hoàn toàn trước khi thực hiện chuyển hướng trang (Navigation), đồng thời thiết lập cơ chế retry/wait trên các tác vụ xử lý tệp tin ở Backend phòng trường hợp Race Condition từ Client.
+- **Status**: Fixed
+

@@ -45,6 +45,7 @@ export const InterviewRoom: React.FC = () => {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const uploadPromisesRef = useRef<Promise<any>[]>([]);
 
   // Tự động cập nhật thời gian và reset ghi âm khi chuyển câu hỏi
   useEffect(() => {
@@ -133,17 +134,18 @@ export const InterviewRoom: React.FC = () => {
   const handleSubmit = async () => {
     if (!audioBlob || !sessionId || !question) return;
 
-    setLoading(true);
-    setError(null);
+    const currentBlob = audioBlob;
+    const currentQ = question;
+    const isLastQuestion = currentQuestionIndex === questions.length - 1;
 
     const apiUrl = import.meta.env.VITE_API_URL;
     if (!apiUrl) {
       setError('Cấu hình API không hợp lệ.');
-      setLoading(false);
       return;
     }
 
-    try {
+    // Helper function xử lý việc upload single question
+    const performSingleUpload = async (blob: Blob, q: Question) => {
       const session = await fetchAuthSession();
       const token = session.tokens?.idToken?.toString();
 
@@ -156,17 +158,15 @@ export const InterviewRoom: React.FC = () => {
         },
         body: JSON.stringify({
           sessionId: sessionId,
-          questionId: question.questionId
+          questionId: q.questionId
         })
       });
 
       if (!response.ok) {
-        throw new Error('Lỗi tạo yêu cầu nộp bài phỏng vấn.');
+        throw new Error(`Lỗi tạo yêu cầu nộp bài cho câu: ${q.title}`);
       }
 
       let data = await response.json();
-      
-      // Hỗ trợ tự động parse cho cả API Gateway Non-Proxy Integration
       if (data && typeof data.body === 'string' && data.statusCode) {
         try {
           data = JSON.parse(data.body);
@@ -175,7 +175,7 @@ export const InterviewRoom: React.FC = () => {
         }
       }
 
-      const { presignedUrl, answerId } = data;
+      const { presignedUrl } = data;
 
       // 2. Upload file nhị phân trực tiếp lên S3 qua Presigned URL
       const uploadResponse = await fetch(presignedUrl, {
@@ -183,29 +183,45 @@ export const InterviewRoom: React.FC = () => {
         headers: {
           'Content-Type': 'audio/webm'
         },
-        body: audioBlob
+        body: blob
       });
 
       if (!uploadResponse.ok) {
-        throw new Error('Không thể tải file âm thanh lên máy chủ S3.');
+        throw new Error(`Không thể tải file âm thanh lên S3 cho câu: ${q.title}`);
       }
 
-      console.log("Upload audio to S3 successfully for question index:", currentQuestionIndex);
+      console.log("Upload audio to S3 successfully for questionId:", q.questionId);
+    };
 
-      // 3. Nếu còn câu hỏi tiếp theo -> chuyển câu hỏi. Nếu không -> chuyển sang màn hình kết quả
-      if (currentQuestionIndex < questions.length - 1) {
-        setCurrentQuestionIndex(prev => prev + 1);
-      } else {
-        navigate(`/results/${sessionId}`, {
-          state: { answerId }
-        });
+    if (!isLastQuestion) {
+      // 1. Nếu không phải câu hỏi cuối -> Đẩy promise upload chạy ngầm
+      const bgPromise = performSingleUpload(currentBlob, currentQ).catch(err => {
+        console.error("Background upload failed:", err);
+        setError(`Lỗi tải lên ngầm câu: ${currentQ.title}. AI có thể không nhận xét được câu này.`);
+      });
+      uploadPromisesRef.current.push(bgPromise);
+
+      // 2. Chuyển sang câu hỏi tiếp theo ngay lập tức (trải nghiệm mượt mà)
+      setCurrentQuestionIndex(prev => prev + 1);
+    } else {
+      // 2. Nếu là câu hỏi cuối -> Phải đợi toàn bộ các câu trước + câu này upload xong
+      setLoading(true);
+      setError(null);
+
+      try {
+        // Chờ cả các background uploads và câu cuối cùng này
+        await Promise.all([
+          ...uploadPromisesRef.current,
+          performSingleUpload(currentBlob, currentQ)
+        ]);
+
+        // Điều hướng sang trang kết quả sau khi tất cả đã upload lên S3 thành công!
+        navigate(`/results/${sessionId}`);
+      } catch (err: any) {
+        console.error("Error finalizing mock session upload:", err);
+        setError(err.message || 'Lỗi gửi bài phỏng vấn. Vui lòng thử lại.');
+        setLoading(false);
       }
-
-    } catch (err: any) {
-      console.error(err);
-      setError(err.message || 'Lỗi nộp bài phỏng vấn. Vui lòng thử lại.');
-    } finally {
-      setLoading(false);
     }
   };
 

@@ -53,8 +53,22 @@ def lambda_handler(event, context):
             
             # 2. Tải file audio ghi âm từ S3 về vùng chứa tạm /tmp
             local_audio_path = f"/tmp/{answer_id}.webm"
-            print(f"Downloading S3 file {s3_key} to {local_audio_path}...")
-            s3_client.download_file(BUCKET_NAME, s3_key, local_audio_path)
+            import time
+            file_downloaded = False
+            for attempt in range(5):
+                try:
+                    print(f"Downloading S3 file {s3_key} to {local_audio_path} (Attempt {attempt + 1})...")
+                    s3_client.download_file(BUCKET_NAME, s3_key, local_audio_path)
+                    file_downloaded = True
+                    break
+                except Exception as download_err:
+                    print(f"S3 download attempt {attempt + 1} failed: {str(download_err)}")
+                    time.sleep(2)
+            
+            if not file_downloaded:
+                print(f"Error: Failed to download audio from S3 after 5 attempts.")
+                mark_answer_failed(answer_id)
+                continue
             
             # 3. Gọi OpenAI Whisper cho STT & Chat Completion GPT-4o cho Evaluation
             transcript = ""

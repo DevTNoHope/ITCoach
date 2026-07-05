@@ -30,6 +30,7 @@ export const ResultView: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [pollingStatusText, setPollingStatusText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [allQuestions, setAllQuestions] = useState<any[]>([]);
   
   // State quản lý âm thanh cho từng câu hỏi riêng biệt
   const [playingAnswerId, setPlayingAnswerId] = useState<string | null>(null);
@@ -106,6 +107,32 @@ export const ResultView: React.FC = () => {
     }
   }[lang];
 
+  const fetchAllQuestions = async () => {
+    const apiUrl = import.meta.env.VITE_API_URL;
+    if (!apiUrl) return;
+    try {
+      const session = await fetchAuthSession();
+      const token = session.tokens?.idToken?.toString();
+      const response = await fetch(`${apiUrl}/questions`, {
+        headers: {
+          'Authorization': token || ''
+        }
+      });
+      if (response.ok) {
+        let data = await response.json();
+        if (data && typeof data.body === 'string' && data.statusCode) {
+          try {
+            data = JSON.parse(data.body);
+          } catch (e) {}
+        }
+        const list = Array.isArray(data) ? data : (data.questions || []);
+        setAllQuestions(list);
+      }
+    } catch (e) {
+      console.error("Failed to fetch questions list in ResultView:", e);
+    }
+  };
+
   const fetchResult = async (showLoading = false) => {
     if (!sessionId) return;
     if (showLoading) setLoading(true);
@@ -178,6 +205,7 @@ export const ResultView: React.FC = () => {
 
   // Fetch kết quả lần đầu khi sessionId thay đổi
   useEffect(() => {
+    fetchAllQuestions();
     fetchResult(true);
   }, [sessionId]);
 
@@ -348,8 +376,12 @@ export const ResultView: React.FC = () => {
           </div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-white leading-snug">
             {isMockSession 
-              ? t.mockSessionTitle(resultsList[0]?.questionTitle?.split(':')[0] || (lang === 'vi' ? 'Chuyên môn' : 'Technical'))
-              : (result?.questionTitle || 'Interview Question')
+              ? t.mockSessionTitle(
+                  allQuestions.find(q => q.questionId === resultsList[0]?.questionId)?.category || 
+                  resultsList[0]?.questionTitle?.split(':')[0] || 
+                  (lang === 'vi' ? 'Chuyên môn' : 'Technical')
+                )
+              : (allQuestions.find(q => q.questionId === result?.questionId)?.title || result?.questionTitle || 'Interview Question')
             }
           </h1>
         </div>
@@ -473,7 +505,7 @@ export const ResultView: React.FC = () => {
                         </span>
                       </div>
                       <h3 className="text-sm sm:text-base font-bold text-slate-200 leading-snug">
-                        {item.questionTitle || (lang === 'vi' ? 'Câu hỏi tự luận' : 'Essay Question')}
+                        {allQuestions.find(q => q.questionId === item.questionId)?.title || item.questionTitle || (lang === 'vi' ? 'Câu hỏi tự luận' : 'Essay Question')}
                       </h3>
                     </div>
                     
