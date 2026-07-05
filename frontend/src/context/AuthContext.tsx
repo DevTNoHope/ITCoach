@@ -7,7 +7,9 @@ import {
   getCurrentUser, 
   fetchUserAttributes,
   fetchAuthSession,
-  signInWithRedirect
+  signInWithRedirect,
+  resetPassword,
+  confirmResetPassword
 } from 'aws-amplify/auth';
 
 interface User {
@@ -26,6 +28,8 @@ interface AuthContextType {
   confirmRegister: (email: string, code: string) => Promise<void>;
   logout: () => Promise<void>;
   checkUser: () => Promise<User | null>;
+  forgotPassword: (email: string) => Promise<void>;
+  confirmForgotPassword: (email: string, code: string, newPassword: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -203,8 +207,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const forgotPassword = async (email: string) => {
+    try {
+      await resetPassword({ username: email });
+    } catch (error) {
+      throw error;
+    }
+  };
+
+  const confirmForgotPassword = async (email: string, code: string, newPassword: string) => {
+    try {
+      await confirmResetPassword({
+        username: email,
+        confirmationCode: code,
+        newPassword: newPassword
+      });
+    } catch (error) {
+      throw error;
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, loginWithGoogle, register, confirmRegister, logout, checkUser }}>
+    <AuthContext.Provider value={{ 
+      user, 
+      loading, 
+      login, 
+      loginWithGoogle, 
+      register, 
+      confirmRegister, 
+      logout, 
+      checkUser,
+      forgotPassword,
+      confirmForgotPassword
+    }}>
       {children}
     </AuthContext.Provider>
   );

@@ -4,10 +4,10 @@ import { Mail, Lock, User, KeyRound, ArrowRight, ShieldCheck } from 'lucide-reac
 import { useNavigate } from 'react-router-dom';
 import AnimatedBackground from '../components/ui/AnimatedBackground';
 
-type FormMode = 'LOGIN' | 'REGISTER' | 'CONFIRM_OTP';
+type FormMode = 'LOGIN' | 'REGISTER' | 'CONFIRM_OTP' | 'FORGOT_PASSWORD' | 'CONFIRM_FORGOT_PASSWORD';
 
 export const Login: React.FC = () => {
-  const { login, register, confirmRegister, loginWithGoogle } = useAuth();
+  const { login, register, confirmRegister, loginWithGoogle, forgotPassword, confirmForgotPassword } = useAuth();
   const navigate = useNavigate();
   
   const [mode, setMode] = useState<FormMode>('LOGIN');
@@ -39,6 +39,17 @@ export const Login: React.FC = () => {
         setMessage('Xác thực tài khoản thành công! Bây giờ bạn có thể đăng nhập.');
         setMode('LOGIN');
         setPassword(''); // Reset password để nhập lại
+      } else if (mode === 'FORGOT_PASSWORD') {
+        await forgotPassword(email);
+        setMessage('Mã OTP khôi phục mật khẩu đã được gửi đến email của bạn.');
+        setMode('CONFIRM_FORGOT_PASSWORD');
+        setPassword(''); // Dùng trường password để nhập mật khẩu mới
+      } else if (mode === 'CONFIRM_FORGOT_PASSWORD') {
+        await confirmForgotPassword(email, otpCode, password);
+        setMessage('Đặt lại mật khẩu thành công! Bây giờ bạn có thể đăng nhập bằng mật khẩu mới.');
+        setMode('LOGIN');
+        setPassword('');
+        setOtpCode('');
       }
     } catch (err: any) {
       console.error(err);
@@ -84,6 +95,8 @@ export const Login: React.FC = () => {
             {mode === 'LOGIN' && 'Nền tảng luyện phỏng vấn thông minh ứng dụng AI'}
             {mode === 'REGISTER' && 'Tạo tài khoản để bắt đầu luyện tập phỏng vấn'}
             {mode === 'CONFIRM_OTP' && 'Nhập mã xác thực gửi qua Email'}
+            {mode === 'FORGOT_PASSWORD' && 'Nhập email để nhận mã OTP đặt lại mật khẩu'}
+            {mode === 'CONFIRM_FORGOT_PASSWORD' && 'Nhập mã OTP và mật khẩu mới để đặt lại'}
           </p>
         </div>
 
@@ -120,43 +133,29 @@ export const Login: React.FC = () => {
             </div>
           )}
 
-          {mode !== 'CONFIRM_OTP' ? (
-            <>
+          {/* Email Input */}
+          {(mode === 'LOGIN' || mode === 'REGISTER' || mode === 'FORGOT_PASSWORD' || mode === 'CONFIRM_FORGOT_PASSWORD') && (
+            <div className="relative">
+              <label className="text-xs font-semibold text-gray-400 block mb-1">Email</label>
               <div className="relative">
-                <label className="text-xs font-semibold text-gray-400 block mb-1">Email</label>
-                <div className="relative">
-                  <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
-                    <Mail className="w-5 h-5" />
-                  </span>
-                  <input
-                    type="email"
-                    required
-                    placeholder="email@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-black/20 border border-white/10 rounded-xl py-3 pl-11 pr-4 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-blue-500 transition-all"
-                  />
-                </div>
+                <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
+                  <Mail className="w-5 h-5" />
+                </span>
+                <input
+                  type="email"
+                  required
+                  disabled={mode === 'CONFIRM_FORGOT_PASSWORD'}
+                  placeholder="email@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full bg-black/20 border border-white/10 disabled:opacity-50 rounded-xl py-3 pl-11 pr-4 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-blue-500 transition-all"
+                />
               </div>
+            </div>
+          )}
 
-              <div className="relative">
-                <label className="text-xs font-semibold text-gray-400 block mb-1">Mật khẩu</label>
-                <div className="relative">
-                  <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
-                    <Lock className="w-5 h-5" />
-                  </span>
-                  <input
-                    type="password"
-                    required
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-black/20 border border-white/10 rounded-xl py-3 pl-11 pr-4 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-blue-500 transition-all"
-                  />
-                </div>
-              </div>
-            </>
-          ) : (
+          {/* OTP Code Input */}
+          {(mode === 'CONFIRM_OTP' || mode === 'CONFIRM_FORGOT_PASSWORD') && (
             <div className="relative">
               <label className="text-xs font-semibold text-gray-400 block mb-1">Mã OTP Xác Thực</label>
               <div className="relative">
@@ -176,7 +175,38 @@ export const Login: React.FC = () => {
             </div>
           )}
 
-
+          {/* Password Input */}
+          {(mode === 'LOGIN' || mode === 'REGISTER' || mode === 'CONFIRM_FORGOT_PASSWORD') && (
+            <div className="relative">
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-semibold text-gray-400 block">
+                  {mode === 'CONFIRM_FORGOT_PASSWORD' ? 'Mật khẩu mới' : 'Mật khẩu'}
+                </label>
+                {mode === 'LOGIN' && (
+                  <button
+                    type="button"
+                    onClick={() => { setMode('FORGOT_PASSWORD'); setError(null); setMessage(null); }}
+                    className="text-xs text-blue-500 hover:text-blue-600 hover:underline bg-transparent border-0 cursor-pointer"
+                  >
+                    Quên mật khẩu?
+                  </button>
+                )}
+              </div>
+              <div className="relative">
+                <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
+                  <Lock className="w-5 h-5" />
+                </span>
+                <input
+                  type="password"
+                  required
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full bg-black/20 border border-white/10 rounded-xl py-3 pl-11 pr-4 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-blue-500 transition-all"
+                />
+              </div>
+            </div>
+          )}
 
           {/* Button Submit */}
           <button
@@ -191,13 +221,15 @@ export const Login: React.FC = () => {
                 {mode === 'LOGIN' && 'Đăng Nhập'}
                 {mode === 'REGISTER' && 'Đăng Ký'}
                 {mode === 'CONFIRM_OTP' && 'Xác Thực OTP'}
+                {mode === 'FORGOT_PASSWORD' && 'Gửi mã xác thực'}
+                {mode === 'CONFIRM_FORGOT_PASSWORD' && 'Đặt lại mật khẩu'}
                 <ArrowRight className="w-4 h-4" />
               </>
             )}
           </button>
 
           {/* Social Sign In (Only for LOGIN and REGISTER modes) */}
-          {mode !== 'CONFIRM_OTP' && (
+          {(mode === 'LOGIN' || mode === 'REGISTER') && (
             <>
               {/* Hoặc */}
               <div className="relative my-6 flex items-center gap-4">
@@ -214,7 +246,6 @@ export const Login: React.FC = () => {
                 onClick={handleGoogleLogin}
                 disabled={loading}
                 className="w-full flex items-center justify-center gap-3 bg-black/20 hover:bg-dark-800 border border-white/10 hover:border-blue-500/30 text-white font-medium rounded-xl py-3 px-4 shadow-md transition-all duration-300 cursor-pointer"
-
               >
                 <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -260,6 +291,17 @@ export const Login: React.FC = () => {
                 className="text-blue-500 hover:text-blue-600 font-semibold hover:underline bg-transparent border-0 cursor-pointer"
               >
                 Đăng ký lại
+              </button>
+            </p>
+          )}
+          {(mode === 'FORGOT_PASSWORD' || mode === 'CONFIRM_FORGOT_PASSWORD') && (
+            <p>
+              Quay lại{' '}
+              <button
+                onClick={() => { setMode('LOGIN'); setError(null); setMessage(null); }}
+                className="text-blue-500 hover:text-blue-600 font-semibold hover:underline bg-transparent border-0 cursor-pointer"
+              >
+                Đăng nhập
               </button>
             </p>
           )}
