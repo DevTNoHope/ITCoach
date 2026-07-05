@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { LogOut, BarChart3, ArrowRight, History, Flame, Trophy, Play, X, Award } from 'lucide-react';
+import { useLang } from '../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
+import { 
+  BarChart3, Award, History, Mail, Calendar, ArrowRight, BookOpen, 
+  Flame, Trophy, Play, X, Settings, Shield, User as UserIcon
+} from 'lucide-react';
 import { fetchAuthSession } from 'aws-amplify/auth';
 
 interface Question {
@@ -30,7 +34,8 @@ interface GamificationStats {
 }
 
 export const Dashboard: React.FC = () => {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const { lang } = useLang();
   const navigate = useNavigate();
   
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -69,8 +74,62 @@ export const Dashboard: React.FC = () => {
     { id: 'avatar-08', emoji: '🎓', name: 'Fresher Coder', bg: 'bg-teal-600/20 border-teal-500 text-teal-400' }
   ];
 
+  // Translation dictionary
+  const t = {
+    progress: lang === 'vi' ? 'Tiến Trình Luyện Tập' : 'Training Progress',
+    sessionsDone: lang === 'vi' ? 'Phiên đã làm' : 'Sessions Done',
+    avgScore: lang === 'vi' ? 'Điểm TB' : 'Avg Score',
+    totalQuestions: lang === 'vi' ? 'Tổng câu hỏi' : 'Total Questions',
+    arenaTitle: lang === 'vi' ? 'Đấu Trường ITCoach' : 'ITCoach Arena',
+    currentLevel: lang === 'vi' ? 'Cấp độ hiện tại' : 'Current Level',
+    streakCount: lang === 'vi' ? 'Streak liên tục' : 'Current Streak',
+    xpProgress: lang === 'vi' ? 'Tiến trình XP' : 'XP Progress',
+    xpRemaining: (xp: number) => lang === 'vi' ? `Còn ${xp} XP để lên cấp` : `${xp} XP to next level`,
+    quizPractice: lang === 'vi' ? 'Luyện Trắc Nghiệm' : 'Quiz Practice',
+    leaderboard: lang === 'vi' ? 'Bảng Xếp Hạng' : 'Leaderboard',
+    historyTitle: lang === 'vi' ? 'Lịch Sử Luyện Tập' : 'Practice History',
+    historyDesc: lang === 'vi' ? 'Các phiên gần nhất của bạn' : 'Your recent practice sessions',
+    viewAllHistory: lang === 'vi' ? 'Xem tất cả lịch sử' : 'View all history',
+    stackSelectTitle: lang === 'vi' ? 'Chọn stack, luyện đúng trọng tâm' : 'Choose stack, focus learning',
+    stackSelectDesc: lang === 'vi' ? 'Chọn chủ đề chuyên ngành để học lý thuyết hoặc bắt đầu Mock Interview theo Lĩnh vực' : 'Select tech stack topics to study theory or start a field-specific Mock Interview',
+    mockInterview: (cat: string) => lang === 'vi' ? `Mock Interview ${cat}` : `Mock Interview ${cat}`,
+    theoryStudy: lang === 'vi' ? 'Học lý thuyết' : 'Study Theory',
+    quizTest: lang === 'vi' ? 'Trắc nghiệm' : 'Quiz Test',
+    loadingHistory: lang === 'vi' ? 'Đang tải lịch sử...' : 'Loading history...',
+    loadingQuestions: lang === 'vi' ? 'Đang tải danh sách...' : 'Loading list...',
+    noSessions: lang === 'vi' ? 'Chưa có phiên phỏng vấn nào' : 'No interview sessions found',
+    settingsTitle: lang === 'vi' ? 'Thiết lập tài khoản' : 'Account Settings',
+    profileTab: lang === 'vi' ? 'Hồ sơ cá nhân' : 'Profile Settings',
+    securityTab: lang === 'vi' ? 'Bảo mật & Mật khẩu' : 'Security & Password',
+    displayNameLabel: lang === 'vi' ? 'Tên hiển thị' : 'Display Name',
+    avatarLabel: lang === 'vi' ? 'Chọn ảnh đại diện' : 'Select Avatar',
+    saveProfileBtn: lang === 'vi' ? 'Lưu thay đổi' : 'Save Changes',
+    saving: lang === 'vi' ? 'Đang lưu...' : 'Saving...',
+    currentPassLabel: lang === 'vi' ? 'Mật khẩu hiện tại' : 'Current Password',
+    newPassLabel: lang === 'vi' ? 'Mật khẩu mới' : 'New Password',
+    confirmPassLabel: lang === 'vi' ? 'Xác nhận mật khẩu mới' : 'Confirm New Password',
+    changePassBtn: lang === 'vi' ? 'Đổi mật khẩu' : 'Change Password',
+    changing: lang === 'vi' ? 'Đang xử lý...' : 'Processing...',
+    closeBtn: lang === 'vi' ? 'Đóng' : 'Close',
+    cancelBtn: lang === 'vi' ? 'Hủy' : 'Cancel',
+    dayCount: (days: number) => lang === 'vi' ? `${days} ngày` : `${days} days`,
+    essayQuestionsCount: (count: number) => lang === 'vi' ? `${count} câu tự luận` : `${count} essay questions`,
+    emptyHistory: lang === 'vi' ? 'Bạn chưa thực hiện phiên luyện tập nào.' : 'You have not done any practice sessions.',
+    historyForSession: (id: string) => `Session #${id}`,
+    viewResults: lang === 'vi' ? 'Xem kết quả' : 'View results',
+    passwordMismatch: lang === 'vi' ? 'Xác nhận mật khẩu mới không trùng khớp!' : 'New passwords do not match!',
+    fillAllPassword: lang === 'vi' ? 'Vui lòng điền đầy đủ thông tin mật khẩu!' : 'Please fill in all password fields!',
+    nameRequired: lang === 'vi' ? 'Tên hiển thị không được để trống!' : 'Display name cannot be empty!',
+    saveSuccess: lang === 'vi' ? 'Cập nhật hồ sơ cá nhân thành công!' : 'Profile updated successfully!',
+    changePassSuccess: lang === 'vi' ? 'Đổi mật khẩu thành công!' : 'Password changed successfully!',
+    practiceNow: lang === 'vi' ? 'Luyện tập ngay' : 'Practice Now',
+    member: lang === 'vi' ? 'Học viên ITCoach' : 'ITCoach Member',
+    tryAgain: lang === 'vi' ? 'Thử lại' : 'Try Again',
+    catAll: lang === 'vi' ? 'Tất Cả' : 'All Topics'
+  };
+
   const categories = [
-    { id: 'all', name: 'Tất Cả', count: questions.length },
+    { id: 'all', name: t.catAll, count: questions.length },
     { id: 'frontend', name: 'Frontend', count: questions.filter(q => q.category === 'frontend').length },
     { id: 'backend', name: 'Backend', count: questions.filter(q => q.category === 'backend').length },
     { id: 'devops', name: 'DevOps', count: questions.filter(q => q.category === 'devops').length }
@@ -92,11 +151,10 @@ export const Dashboard: React.FC = () => {
         }
       });
       
-      if (!response.ok) throw new Error('Không thể tải danh sách câu hỏi');
+      if (!response.ok) throw new Error('Failed to load questions');
       
       let data = await response.json();
       
-      // Hỗ trợ tự động parse cho cả API Gateway Non-Proxy Integration
       if (data && typeof data.body === 'string' && data.statusCode) {
         try {
           data = JSON.parse(data.body);
@@ -134,7 +192,7 @@ export const Dashboard: React.FC = () => {
       setQuestions(normalized);
     } catch (err: any) {
       console.error(err);
-      setError(err.message || 'Lỗi kết nối server.');
+      setError(err.message || 'Error connecting to server.');
     } finally {
       setLoadingQuestions(false);
     }
@@ -159,7 +217,6 @@ export const Dashboard: React.FC = () => {
       if (response.ok) {
         let data = await response.json();
         
-        // Hỗ trợ tự động parse cho cả API Gateway Non-Proxy Integration
         if (data && typeof data.body === 'string' && data.statusCode) {
           try {
             data = JSON.parse(data.body);
@@ -181,7 +238,7 @@ export const Dashboard: React.FC = () => {
         }
       }
     } catch (err) {
-      console.error('Lỗi tải lịch sử:', err);
+      console.error('Error loading history:', err);
     } finally {
       setLoadingHistory(false);
     }
@@ -189,21 +246,19 @@ export const Dashboard: React.FC = () => {
 
   const loadUserProfile = async () => {
     try {
-      // Để lấy user attributes trong AWS Amplify v6
       const { fetchUserAttributes } = await import('aws-amplify/auth');
       const attributes = await fetchUserAttributes();
       setUserDisplayName(attributes.name || user?.name || user?.email || 'Học viên');
       setUserAvatar(attributes.picture || 'avatar-01');
     } catch (e) {
       console.error("Error loading user attributes:", e);
-      // Fallback
       setUserDisplayName(user?.name || user?.email || 'Học viên');
     }
   };
 
   const handleSaveProfile = async () => {
     if (!editName.trim()) {
-      alert('Tên hiển thị không được để trống!');
+      alert(t.nameRequired);
       return;
     }
     try {
@@ -238,9 +293,9 @@ export const Dashboard: React.FC = () => {
       setUserDisplayName(editName);
       setUserAvatar(editAvatar);
       setIsSettingsModalOpen(false);
-      alert('Cập nhật hồ sơ cá nhân thành công!');
+      alert(t.saveSuccess);
     } catch (err: any) {
-      alert('Lỗi cập nhật hồ sơ: ' + (err.message || err));
+      alert('Error updating profile: ' + (err.message || err));
     } finally {
       setLoadingSave(false);
     }
@@ -248,11 +303,11 @@ export const Dashboard: React.FC = () => {
 
   const handlePasswordChange = async () => {
     if (!currentPassword || !newPassword || !confirmPassword) {
-      alert('Vui lòng điền đầy đủ thông tin mật khẩu!');
+      alert(t.fillAllPassword);
       return;
     }
     if (newPassword !== confirmPassword) {
-      alert('Xác nhận mật khẩu mới không trùng khớp!');
+      alert(t.passwordMismatch);
       return;
     }
     try {
@@ -262,13 +317,13 @@ export const Dashboard: React.FC = () => {
         oldPassword: currentPassword,
         newPassword: newPassword
       });
-      alert('Đổi mật khẩu thành công!');
+      alert(t.changePassSuccess);
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       setIsSettingsModalOpen(false);
     } catch (err: any) {
-      alert('Lỗi đổi mật khẩu: ' + (err.message || err));
+      alert('Error changing password: ' + (err.message || err));
     } finally {
       setLoadingPass(false);
     }
@@ -286,8 +341,6 @@ export const Dashboard: React.FC = () => {
     fetchHistory();
     loadUserProfile();
   }, []);
-
-
 
   const handleStartMockSpecialtyInterview = async (category: string) => {
     const targetCategory = category === 'all' ? 'frontend' : category;
@@ -312,7 +365,7 @@ export const Dashboard: React.FC = () => {
         })
       });
       
-      if (!response.ok) throw new Error('Không thể khởi tạo buổi phỏng vấn thử');
+      if (!response.ok) throw new Error('Could not initialize mock session');
       let sessionData = await response.json();
       
       if (sessionData && typeof sessionData.body === 'string' && sessionData.statusCode) {
@@ -327,7 +380,7 @@ export const Dashboard: React.FC = () => {
         state: { questions: sessionData.questions }
       });
     } catch (err: any) {
-      alert(err.message || 'Lỗi khởi tạo phỏng vấn thử.');
+      alert(err.message || 'Error initializing mock interview.');
     } finally {
       setLoadingQuestions(false);
     }
@@ -351,330 +404,399 @@ export const Dashboard: React.FC = () => {
     : topicsList.filter(t => t.category === selectedCategory);
 
   return (
-    <div className="min-h-screen bg-dark-950 text-gray-100">
+    <div className="max-w-7xl mx-auto px-6 py-12 space-y-10">
       
-      {/* Header / Navbar */}
-      <header className="border-b border-dark-800 bg-dark-900/40 backdrop-blur-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-purple-400 flex items-center justify-center font-bold text-white shadow-md shadow-brand-500/10">
-              IC
-            </div>
-            <span className="text-xl font-bold bg-gradient-to-r from-white to-gray-400 bg-clip-text text-transparent">
-              ITCoach AI
-            </span>
-          </div>
-          
-          <div className="flex items-center gap-4">
-            <div 
-              onClick={openSettings}
-              className="flex items-center gap-2.5 cursor-pointer hover:opacity-85 transition-all group"
-            >
-              {/* Avatar circle */}
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center border text-sm font-bold shadow-md shadow-indigo-650/15 ${
-                avatarsList.find(a => a.id === userAvatar)?.bg || 'bg-indigo-600/20 border-indigo-500 text-indigo-400'
-              }`}>
-                {avatarsList.find(a => a.id === userAvatar)?.emoji || (userDisplayName ? userDisplayName[0].toUpperCase() : 'U')}
-              </div>
-              <span className="text-xs sm:text-sm text-gray-400 hidden sm:inline select-none">
-                Chào, <strong className="text-white group-hover:text-indigo-400 transition-colors">{userDisplayName}</strong>
-              </span>
-            </div>
-            <button
-              onClick={logout}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-dark-800 text-xs font-semibold text-gray-400 hover:text-white hover:border-red-500/30 hover:bg-red-950/20 transition-all cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              Đăng Xuất
-            </button>
-          </div>
-        </div>
-      </header>
+      {/* Profile Header Card */}
+      <div 
+        className="relative overflow-hidden rounded-3xl p-8 border backdrop-blur-xl transition-all duration-300"
+        style={{
+          backgroundColor: 'rgba(13, 17, 23, 0.45)',
+          borderColor: 'var(--border)',
+          boxShadow: '0 20px 40px -15px rgba(0, 0, 0, 0.5)'
+        }}
+      >
+        <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl -z-10" />
+        <div className="absolute bottom-0 left-0 w-48 h-48 bg-purple-500/5 rounded-full blur-2xl -z-10" />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        
-        {/* Dashboard Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="flex flex-col md:flex-row items-center gap-6">
+          {/* Avatar Container */}
+          <div className={`w-20 h-20 rounded-2xl flex items-center justify-center border text-3xl font-extrabold shadow-lg shadow-indigo-650/15 shrink-0 ${
+            avatarsList.find(a => a.id === userAvatar)?.bg || 'bg-blue-600/20 border-blue-500 text-blue-400'
+          }`}>
+            {avatarsList.find(a => a.id === userAvatar)?.emoji || (userDisplayName ? userDisplayName[0].toUpperCase() : 'U')}
+          </div>
           
-          {/* Box 1: Thống kê */}
-          <div className="bg-dark-900/50 border border-dark-800 rounded-3xl p-6 flex flex-col justify-between">
-            <div>
-              <h2 className="text-lg font-bold flex items-center gap-2 text-white mb-4">
-                <BarChart3 className="w-5 h-5 text-brand-500" />
-                Tiến Trình Luyện Tập
-              </h2>
-              <div className="flex flex-col gap-3 mt-2">
-                <div className="bg-dark-950/60 p-3.5 border border-dark-850 rounded-2xl flex items-center justify-between">
-                  <span className="text-xs text-gray-400 uppercase tracking-wider font-semibold">
-                    Phiên đã làm
+          <div className="flex-1 text-center md:text-left space-y-2">
+            <div className="flex flex-col sm:flex-row items-center gap-3">
+              <h1 className="text-3xl font-extrabold bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
+                {userDisplayName}
+              </h1>
+              
+              <button 
+                onClick={openSettings}
+                className="p-1.5 rounded-xl border hover:opacity-85 hover:scale-105 transition-all cursor-pointer flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: 'var(--input-bg)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text-secondary)'
+                }}
+                title={t.settingsTitle}
+              >
+                <Settings size={14} />
+              </button>
+            </div>
+            
+            <div className="flex flex-wrap justify-center md:justify-start gap-4 text-sm" style={{ color: 'var(--text-secondary)' }}>
+              <div className="flex items-center gap-2">
+                <Mail size={16} className="text-blue-400" />
+                <span>{user?.email}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Calendar size={16} className="text-purple-400" />
+                <span>{t.member}</span>
+              </div>
+            </div>
+          </div>
+          
+          <button
+            onClick={() => navigate('/questions')}
+            className="flex items-center gap-2 px-5 py-3 rounded-2xl font-semibold text-sm text-white transition-all cursor-pointer shadow-lg shadow-blue-500/10 shrink-0"
+            style={{
+              background: 'linear-gradient(135deg, var(--brand) 0%, var(--brand-light) 100%)',
+            }}
+          >
+            <BookOpen size={16} />
+            {t.practiceNow}
+            <ArrowRight size={16} />
+          </button>
+        </div>
+      </div>
+
+      {/* Main Grid Content */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        {/* Card 1: Thống kê tiến trình */}
+        <div 
+          className="rounded-3xl p-6 border backdrop-blur-xl flex flex-col justify-between"
+          style={{
+            backgroundColor: 'rgba(13, 17, 23, 0.45)',
+            borderColor: 'var(--border)'
+          }}
+        >
+          <div>
+            <h2 className="text-xl font-bold flex items-center gap-2 text-white mb-6">
+              <BarChart3 className="w-5 h-5 text-blue-500" />
+              {t.progress}
+            </h2>
+            
+            <div className="space-y-4">
+              <div className="bg-white/5 p-4 border border-white/5 rounded-2xl flex items-center justify-between">
+                <div>
+                  <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold block">
+                    {t.sessionsDone}
                   </span>
-                  <span className="text-xl font-extrabold text-brand-500">
+                  <span className="text-2xl font-extrabold text-blue-500">
                     {history.length}
                   </span>
                 </div>
-                <div className="bg-dark-950/60 p-3.5 border border-dark-850 rounded-2xl flex items-center justify-between">
-                  <span className="text-xs text-gray-400 uppercase tracking-wider font-semibold">
-                    Điểm TB
+                <Award className="w-8 h-8 text-blue-500/20" />
+              </div>
+
+              <div className="bg-white/5 p-4 border border-white/5 rounded-2xl flex items-center justify-between">
+                <div>
+                  <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold block">
+                    {t.avgScore}
                   </span>
-                  <span className="text-xl font-extrabold text-emerald-500">
+                  <span className="text-2xl font-extrabold text-emerald-500">
                     {history.length > 0 
                       ? (history.reduce((acc, h) => acc + h.averageScore, 0) / history.length).toFixed(1) 
                       : '0.0'}
                   </span>
                 </div>
-                <div className="bg-dark-950/60 p-3.5 border border-dark-850 rounded-2xl flex items-center justify-between">
-                  <span className="text-xs text-gray-400 uppercase tracking-wider font-semibold">
-                    Tổng câu hỏi
+                <Award className="w-8 h-8 text-emerald-500/20" />
+              </div>
+
+              <div className="bg-white/5 p-4 border border-white/5 rounded-2xl flex items-center justify-between">
+                <div>
+                  <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold block">
+                    {t.totalQuestions}
                   </span>
-                  <span className="text-xl font-extrabold text-purple-400">
+                  <span className="text-2xl font-extrabold text-purple-400">
                     {questions.length}
                   </span>
                 </div>
+                <Award className="w-8 h-8 text-purple-400/20" />
               </div>
             </div>
           </div>
+          
+          <div className="mt-8 pt-4 border-t border-white/5 flex items-center gap-3 text-xs text-gray-400">
+            <Award className="w-4 h-4 text-yellow-500 shrink-0" />
+            <span>
+              {lang === 'vi' 
+                ? 'Hãy luyện tập thường xuyên để cải thiện kỹ năng phản xạ!' 
+                : 'Practice regularly to improve your tech interview reflex!'}
+            </span>
+          </div>
+        </div>
 
-          {/* Box 2: Đấu Trường & Thành Tích (Gamification) */}
-          <div className="bg-dark-900/50 border border-dark-800 rounded-3xl p-6 flex flex-col justify-between">
-            <div>
-              <h2 className="text-lg font-bold flex items-center gap-2 text-white mb-3">
-                <Trophy className="w-5 h-5 text-amber-500" />
-                Đấu Trường ITCoach
-              </h2>
-              
-              <div className="grid grid-cols-2 gap-3 mb-4 mt-2">
-                <div className="bg-dark-950/60 p-3 border border-dark-850 rounded-2xl text-center">
-                  <span className="text-[10px] text-gray-400 block mb-1">Cấp độ hiện tại</span>
-                  <span className="text-lg font-black text-indigo-400">LV {gamification?.level || 1}</span>
-                </div>
-                <div className="bg-dark-950/60 p-3 border border-dark-850 rounded-2xl text-center flex flex-col items-center justify-center">
-                  <span className="text-[10px] text-gray-400 block mb-1">Streak liên tục</span>
-                  <span className="text-xs font-bold text-orange-400 flex items-center justify-center">
-                    <Flame className="w-4 h-4 mr-0.5 fill-orange-500 text-orange-500" />
-                    {gamification?.streak || 0} ngày
-                  </span>
-                </div>
+        {/* Card 2: Đấu trường & Gamification */}
+        <div 
+          className="rounded-3xl p-6 border backdrop-blur-xl flex flex-col justify-between"
+          style={{
+            backgroundColor: 'rgba(13, 17, 23, 0.45)',
+            borderColor: 'var(--border)'
+          }}
+        >
+          <div>
+            <h2 className="text-xl font-bold flex items-center gap-2 text-white mb-4">
+              <Trophy className="w-5 h-5 text-amber-500" />
+              {t.arenaTitle}
+            </h2>
+            
+            <div className="grid grid-cols-2 gap-3 mb-4 mt-2">
+              <div className="bg-white/5 p-3 border border-white/5 rounded-2xl text-center">
+                <span className="text-[10px] text-gray-400 block mb-1">{t.currentLevel}</span>
+                <span className="text-lg font-black text-indigo-400">LV {gamification?.level || 1}</span>
               </div>
-
-              <div className="mb-4 bg-dark-950/40 p-3.5 border border-dark-850/60 rounded-2xl">
-                <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span className="text-gray-400">Tiến trình XP</span>
-                  <span className="font-bold text-slate-300">{gamification?.xp || 0} XP</span>
-                </div>
-                <div className="w-full bg-dark-850 h-2 rounded-full overflow-hidden">
-                  <div 
-                    className="bg-gradient-to-r from-indigo-500 to-purple-500 h-full transition-all duration-300"
-                    style={{ width: `${(((gamification?.xp || 0) % 150) / 150) * 100}%` }}
-                  ></div>
-                </div>
-                <span className="text-[9px] text-gray-500 mt-1 block">Còn {150 - ((gamification?.xp || 0) % 150)} XP để lên cấp</span>
+              <div className="bg-white/5 p-3 border border-white/5 rounded-2xl text-center flex flex-col items-center justify-center">
+                <span className="text-[10px] text-gray-400 block mb-1">{t.streakCount}</span>
+                <span className="text-xs font-bold text-orange-400 flex items-center justify-center">
+                  <Flame className="w-4 h-4 mr-0.5 fill-orange-500 text-orange-500" />
+                  {t.dayCount(gamification?.streak || 0)}
+                </span>
               </div>
             </div>
 
-            <div className="space-y-2 mt-2">
-              <button
-                onClick={() => navigate('/quiz')}
-                className="w-full py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white rounded-xl shadow-md shadow-indigo-600/10 transition-all flex items-center justify-center gap-1 cursor-pointer"
-              >
-                <Play className="w-3.5 h-3.5 fill-white" />
-                Luyện Trắc Nghiệm
-              </button>
-              <button
-                onClick={() => navigate('/leaderboard')}
-                className="w-full py-2 bg-dark-950 hover:bg-dark-850 border border-dark-850 hover:border-dark-750 text-xs font-bold text-slate-300 hover:text-white rounded-xl transition-all cursor-pointer"
-              >
-                Bảng Xếp Hạng (Leaderboard)
-              </button>
+            <div className="mb-4 bg-white/5 p-3.5 border border-white/5 rounded-2xl">
+              <div className="flex items-center justify-between text-xs mb-1.5">
+                <span className="text-gray-400">{t.xpProgress}</span>
+                <span className="font-bold text-slate-300">{gamification?.xp || 0} XP</span>
+              </div>
+              <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden">
+                <div 
+                  className="bg-gradient-to-r from-indigo-500 to-purple-500 h-full transition-all duration-300"
+                  style={{ width: `${(((gamification?.xp || 0) % 150) / 150) * 100}%` }}
+                ></div>
+              </div>
+              <span className="text-[9px] text-gray-500 mt-1 block">
+                {t.xpRemaining(150 - ((gamification?.xp || 0) % 150))}
+              </span>
             </div>
           </div>
 
-          {/* Box 3: Lịch Sử Luyện Tập */}
-          <div className="bg-dark-900/50 border border-dark-800 rounded-3xl p-6 flex flex-col justify-between">
-            <div>
-              <h2 className="text-lg font-bold flex items-center gap-2 text-white mb-2">
-                Lịch Sử Luyện Tập
-              </h2>
-              <p className="text-xs text-gray-400 mb-4">Các phiên gần nhất của bạn</p>
-              
-              {loadingHistory ? (
-                <div className="text-center py-6 text-sm text-gray-500">Đang tải lịch sử...</div>
-              ) : history.length === 0 ? (
-                <div className="text-center py-6 text-sm text-gray-500">Chưa có phiên phỏng vấn nào</div>
-              ) : (
-                <div className="space-y-3 max-h-40 overflow-y-auto pr-1">
-                  {history.slice(0, 3).map((item) => (
-                    <div key={item.sessionId} className="flex items-center justify-between p-2.5 bg-dark-950/40 border border-dark-850/60 rounded-xl hover:border-dark-700 transition-all text-xs">
-                      <div className="flex items-center gap-2">
-                        <History className="w-3.5 h-3.5 text-gray-500" />
-                        <div>
-                          <p className="font-semibold text-white">Session #{item.sessionId.slice(-6)}</p>
-                          <p className="text-[10px] text-gray-500">{new Date(item.timestamp).toLocaleDateString('vi-VN')}</p>
-                        </div>
-                      </div>
-                      <span 
-                        onClick={() => navigate(`/results/${item.sessionId}`)}
-                        className="px-2 py-1 bg-brand-950/50 border border-brand-900/50 text-brand-400 font-bold rounded-lg cursor-pointer hover:bg-brand-900/30 transition-all"
-                      >
-                        {item.averageScore.toFixed(1)} đ
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
+          <div className="space-y-2 mt-4">
             <button
-              onClick={() => setIsHistoryModalOpen(true)}
-              className="w-full py-2 bg-dark-950 hover:bg-dark-850 border border-dark-850 text-xs font-semibold text-gray-300 rounded-xl transition-all mt-4 cursor-pointer"
+              onClick={() => navigate('/quiz')}
+              className="w-full py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white rounded-xl shadow-md shadow-indigo-600/10 transition-all flex items-center justify-center gap-1 cursor-pointer border-0"
             >
-              Xem tất cả lịch sử
+              <Play className="w-3.5 h-3.5 fill-white" />
+              {t.quizPractice}
+            </button>
+            <button
+              onClick={() => navigate('/leaderboard')}
+              className="w-full py-2.5 bg-white/5 hover:bg-white/10 border border-white/5 text-xs font-bold text-slate-300 hover:text-white rounded-xl transition-all cursor-pointer"
+            >
+              {t.leaderboard}
             </button>
           </div>
-
         </div>
 
-        {/* Categories Toggles & Topics List */}
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-dark-800 pb-4">
-            <div>
-              <h2 className="text-2xl font-extrabold text-white">Chọn stack, luyện đúng trọng tâm</h2>
-              <p className="text-sm text-gray-400">Chọn chủ đề chuyên ngành để học lý thuyết hoặc bắt đầu Mock Interview theo Lĩnh vực</p>
-            </div>
+        {/* Card 3: Lịch sử phỏng vấn gần nhất */}
+        <div 
+          className="rounded-3xl p-6 border backdrop-blur-xl flex flex-col justify-between"
+          style={{
+            backgroundColor: 'rgba(13, 17, 23, 0.45)',
+            borderColor: 'var(--border)'
+          }}
+        >
+          <div>
+            <h2 className="text-xl font-bold flex items-center gap-2 text-white mb-2">
+              {t.historyTitle}
+            </h2>
+            <p className="text-xs text-gray-400 mb-6">{t.historyDesc}</p>
             
-            <div className="flex flex-wrap items-center gap-3">
-              {/* Category tabs */}
-              <div className="flex flex-wrap gap-2">
-                {categories.map((cat) => (
-                  <button
-                    key={cat.id}
-                    onClick={() => setSelectedCategory(cat.id)}
-                    className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                      selectedCategory === cat.id
-                        ? 'bg-indigo-600 border-indigo-500 text-white shadow-md shadow-indigo-600/20'
-                        : 'bg-dark-900 border-dark-850 text-gray-400 hover:text-white hover:border-dark-700'
-                    }`}
-                  >
-                    {cat.name}
-                  </button>
+            {loadingHistory ? (
+              <div className="text-center py-6 text-sm text-gray-500">
+                <div className="w-6 h-6 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin mx-auto mb-2" />
+                {t.loadingHistory}
+              </div>
+            ) : history.length === 0 ? (
+              <div className="text-center py-6 text-sm text-gray-500">{t.noSessions}</div>
+            ) : (
+              <div className="space-y-3 max-h-40 overflow-y-auto pr-1">
+                {history.slice(0, 3).map((item) => (
+                  <div key={item.sessionId} className="flex items-center justify-between p-2.5 bg-white/5 border border-white/5 rounded-xl hover:border-white/10 transition-all text-xs">
+                    <div className="flex items-center gap-2">
+                      <History className="w-3.5 h-3.5 text-gray-500" />
+                      <div>
+                        <p className="font-semibold text-white">Session #{item.sessionId.slice(-6)}</p>
+                        <p className="text-[10px] text-gray-500">{new Date(item.timestamp).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US')}</p>
+                      </div>
+                    </div>
+                    <span 
+                      onClick={() => navigate(`/results/${item.sessionId}`)}
+                      className="px-2 py-1 bg-blue-500/10 border border-blue-500/20 text-blue-400 font-bold rounded-lg cursor-pointer hover:bg-blue-500/20 transition-all"
+                    >
+                      {item.averageScore.toFixed(1)} đ
+                    </span>
+                  </div>
                 ))}
               </div>
-              
-              {/* Nút phỏng vấn thử theo lĩnh vực */}
-              <button
-                onClick={() => handleStartMockSpecialtyInterview(selectedCategory)}
-                className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white rounded-xl shadow-lg shadow-indigo-600/25 transition-all flex items-center gap-1 cursor-pointer"
-              >
-                <Play className="w-3 h-3 fill-white" />
-                Mock Interview {selectedCategory !== 'all' ? selectedCategory.toUpperCase() : 'FRONTEND'}
-              </button>
-            </div>
+            )}
           </div>
 
-          {/* Topics Grid */}
-          {loadingQuestions ? (
-            <div className="flex flex-col items-center justify-center py-16">
-              <div className="w-8 h-8 border-2 border-indigo-600/30 border-t-indigo-500 rounded-full animate-spin mb-3"></div>
-              <p className="text-sm text-gray-500">Đang tải danh sách chủ đề...</p>
-            </div>
-          ) : error ? (
-            <div className="text-center py-12 bg-red-950/20 border border-red-500/20 rounded-3xl p-6 text-red-200">
-              {error}
-              <button onClick={fetchQuestions} className="block mx-auto mt-4 px-4 py-2 bg-red-900/40 border border-red-500/40 rounded-xl text-xs font-semibold cursor-pointer">
-                Thử lại
-              </button>
-            </div>
-          ) : filteredTopics.length === 0 ? (
-            <div className="text-center py-16 text-gray-500">
-              Không tìm thấy chủ đề nào thuộc danh mục này.
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredTopics.map((topic) => {
-                // Đếm số lượng câu hỏi tự luận của chủ đề này trong DB
-                const essayCount = questions.filter(q => q.topicId === topic.id && q.type === 'ESSAY').length;
-                return (
-                  <div
-                    key={topic.id}
-                    className="bg-dark-900/40 border border-dark-850 hover:border-indigo-600/30 rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 hover:shadow-lg hover:shadow-indigo-900/5 group"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold border bg-indigo-950/30 border-indigo-500/20 text-indigo-400 capitalize">
-                          {topic.category}
-                        </span>
-                        <span className="text-[10px] text-gray-500 font-semibold">
-                          {essayCount} câu tự luận
-                        </span>
-                      </div>
-
-                      <h3 className="text-base sm:text-lg font-bold text-white leading-snug group-hover:text-indigo-400 transition-colors">
-                        {topic.name}
-                      </h3>
-                      <p className="text-xs text-gray-400 line-clamp-2">
-                        {topic.desc}
-                      </p>
-                    </div>
-
-                    <div className="mt-6 pt-4 border-t border-dark-850 flex items-center justify-between gap-3">
-                      <button
-                        onClick={() => navigate(`/quiz?category=${topic.category}&topicId=${topic.id}`)}
-                        className="flex-1 py-2 bg-dark-950 hover:bg-dark-850 border border-dark-800 text-xs font-semibold text-gray-400 hover:text-white rounded-xl transition-all cursor-pointer"
-                      >
-                        Trắc nghiệm
-                      </button>
-                      <button
-                        onClick={() => navigate(`/study/${topic.id}`)}
-                        className="flex-1 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white rounded-xl shadow-md shadow-indigo-600/10 transition-all flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        Học lý thuyết
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
+          <button
+            onClick={() => setIsHistoryModalOpen(true)}
+            className="w-full py-2 bg-white/5 hover:bg-white/10 border border-white/5 text-xs font-semibold text-gray-300 rounded-xl transition-all mt-4 cursor-pointer"
+          >
+            {t.viewAllHistory}
+          </button>
         </div>
 
-      </main>
+      </div>
+
+      {/* Lựa chọn Stack Luyện Tập & Topics Grid */}
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/10 pb-4">
+          <div>
+            <h2 className="text-2xl font-extrabold text-white">{t.stackSelectTitle}</h2>
+            <p className="text-sm text-gray-400">{t.stackSelectDesc}</p>
+          </div>
+          
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap gap-2">
+              {categories.map((cat) => (
+                <button
+                  key={cat.id}
+                  onClick={() => setSelectedCategory(cat.id)}
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                    selectedCategory === cat.id
+                      ? 'bg-blue-600 border-blue-500 text-white shadow-md shadow-blue-600/20'
+                      : 'bg-white/5 border-white/5 text-gray-400 hover:text-white hover:border-white/10'
+                  }`}
+                >
+                  {cat.name}
+                </button>
+              ))}
+            </div>
+            
+            <button
+              onClick={() => handleStartMockSpecialtyInterview(selectedCategory)}
+              className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white rounded-xl shadow-lg shadow-indigo-600/25 transition-all flex items-center gap-1 cursor-pointer border-0"
+            >
+              <Play className="w-3 h-3 fill-white" />
+              {t.mockInterview(selectedCategory !== 'all' ? selectedCategory.toUpperCase() : 'FRONTEND')}
+            </button>
+          </div>
+        </div>
+
+        {/* Topics Grid */}
+        {loadingQuestions ? (
+          <div className="flex flex-col items-center justify-center py-16">
+            <div className="w-8 h-8 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin mb-3"></div>
+            <p className="text-sm text-gray-500">{t.loadingQuestions}</p>
+          </div>
+        ) : error ? (
+          <div className="text-center py-12 bg-red-950/20 border border-red-500/20 rounded-3xl p-6 text-red-200">
+            {error}
+            <button onClick={fetchQuestions} className="block mx-auto mt-4 px-4 py-2 bg-red-900/40 border border-red-500/40 rounded-xl text-xs font-semibold cursor-pointer">
+              {t.tryAgain}
+            </button>
+          </div>
+        ) : filteredTopics.length === 0 ? (
+          <div className="text-center py-16 text-gray-500">
+            No topics found.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredTopics.map((topic) => {
+              const essayCount = questions.filter(q => q.topicId === topic.id && q.type === 'ESSAY').length;
+              return (
+                <div
+                  key={topic.id}
+                  className="bg-white/5 border border-white/5 hover:border-blue-500/30 rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 hover:shadow-lg hover:shadow-blue-900/5 group"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold border bg-blue-950/30 border-blue-500/20 text-blue-400 capitalize">
+                        {topic.category}
+                      </span>
+                      <span className="text-[10px] text-gray-500 font-semibold">
+                        {t.essayQuestionsCount(essayCount)}
+                      </span>
+                    </div>
+
+                    <h3 className="text-base sm:text-lg font-bold text-white leading-snug group-hover:text-blue-400 transition-colors">
+                      {topic.name}
+                    </h3>
+                    <p className="text-xs text-gray-400 line-clamp-2">
+                      {topic.desc}
+                    </p>
+                  </div>
+
+                  <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between gap-3">
+                    <button
+                      onClick={() => navigate(`/quiz?category=${topic.category}&topicId=${topic.id}`)}
+                      className="flex-1 py-2 bg-white/5 hover:bg-white/10 border border-white/5 text-xs font-semibold text-gray-400 hover:text-white rounded-xl transition-all cursor-pointer"
+                    >
+                      {t.quizTest}
+                    </button>
+                    <button
+                      onClick={() => navigate(`/study/${topic.id}`)}
+                      className="flex-1 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white rounded-xl shadow-md shadow-indigo-600/10 transition-all flex items-center justify-center gap-1 cursor-pointer border-0"
+                    >
+                      {t.theoryStudy}
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       {/* MODAL LỊCH SỬ LUYỆN TẬP TOÀN BỘ */}
       {isHistoryModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fade-in">
-          <div className="bg-dark-900 border border-dark-800 rounded-3xl p-6 sm:p-8 max-w-2xl w-full max-h-[85vh] flex flex-col justify-between shadow-2xl relative">
-            
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-in fade-in duration-200">
+          <div 
+            className="border rounded-3xl p-6 sm:p-8 max-w-2xl w-full max-h-[85vh] flex flex-col justify-between shadow-2xl relative animate-in zoom-in-95 duration-200"
+            style={{
+              backgroundColor: 'rgba(13, 17, 23, 0.95)',
+              borderColor: 'var(--border)'
+            }}
+          >
             {/* Close Button */}
             <button
               onClick={() => setIsHistoryModalOpen(false)}
-              className="absolute top-4 right-4 text-gray-500 hover:text-white p-1 hover:bg-dark-800 rounded-xl transition-all cursor-pointer"
+              className="absolute top-4 right-4 text-gray-500 hover:text-white p-1.5 hover:bg-white/5 rounded-xl transition-all cursor-pointer border-0"
             >
               <X className="w-5 h-5" />
             </button>
 
             {/* Header */}
-            <div className="pb-4 border-b border-dark-800 flex items-center gap-2">
-              <History className="w-5 h-5 text-indigo-400" />
-              <h3 className="text-lg font-bold text-white uppercase tracking-wider">
-                Lịch sử luyện tập của bạn
+            <div className="pb-4 border-b border-white/10 flex items-center gap-2 text-white">
+              <History className="w-5 h-5 text-blue-400" />
+              <h3 className="text-lg font-bold uppercase tracking-wider">
+                {t.historyTitle}
               </h3>
             </div>
 
-            {/* Body - List of history */}
+            {/* Body */}
             <div className="flex-1 overflow-y-auto my-6 pr-2 space-y-3">
               {history.length === 0 ? (
                 <div className="text-center py-12 text-sm text-gray-500">
-                  Bạn chưa thực hiện phiên luyện tập nào.
+                  {t.emptyHistory}
                 </div>
               ) : (
                 history.map((item) => (
                   <div
                     key={item.sessionId}
-                    className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 bg-dark-950/50 border border-dark-850 hover:border-indigo-650/30 rounded-2xl transition-all gap-4 animate-slide-up"
+                    className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 bg-white/5 border border-white/5 hover:border-blue-500/20 rounded-2xl transition-all gap-4"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-dark-900 border border-dark-850 flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center shrink-0">
                         <History className="w-5 h-5 text-gray-400" />
                       </div>
                       <div>
@@ -682,23 +804,23 @@ export const Dashboard: React.FC = () => {
                           Session #{item.sessionId.slice(-6).toUpperCase()}
                         </h4>
                         <p className="text-[10px] text-gray-500 mt-0.5">
-                          {new Date(item.timestamp).toLocaleString('vi-VN')}
+                          {new Date(item.timestamp).toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US')}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-3.5 border-t sm:border-t-0 border-dark-850/60 pt-3 sm:pt-0">
-                      <span className="px-2.5 py-0.5 bg-indigo-950/45 border border-indigo-500/25 text-indigo-400 text-[10px] font-bold rounded-md uppercase">
-                        {item.category || 'chung'}
+                    <div className="flex items-center justify-between sm:justify-end gap-3.5 border-t sm:border-t-0 border-white/10 pt-3 sm:pt-0">
+                      <span className="px-2.5 py-0.5 bg-blue-950/45 border border-blue-500/25 text-blue-400 text-[10px] font-bold rounded-md uppercase">
+                        {item.category || 'general'}
                       </span>
                       <button
                         onClick={() => {
                           setIsHistoryModalOpen(false);
                           navigate(`/results/${item.sessionId}`);
                         }}
-                        className="py-1.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white rounded-xl shadow-md shadow-indigo-600/10 transition-all cursor-pointer"
+                        className="py-1.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white rounded-xl shadow-md shadow-indigo-600/10 transition-all cursor-pointer border-0"
                       >
-                        Xem kết quả ({item.averageScore.toFixed(1)} đ)
+                        {t.viewResults} ({item.averageScore.toFixed(1)} đ)
                       </button>
                     </div>
                   </div>
@@ -707,12 +829,12 @@ export const Dashboard: React.FC = () => {
             </div>
 
             {/* Footer */}
-            <div className="pt-4 border-t border-dark-800 flex justify-end">
+            <div className="pt-4 border-t border-white/10 flex justify-end">
               <button
                 onClick={() => setIsHistoryModalOpen(false)}
-                className="py-2 px-5 bg-dark-950 hover:bg-dark-850 border border-dark-800 text-xs font-bold text-gray-400 hover:text-white rounded-xl transition-all cursor-pointer"
+                className="py-2 px-5 bg-white/5 hover:bg-white/10 border border-white/5 text-xs font-bold text-gray-400 hover:text-white rounded-xl transition-all cursor-pointer"
               >
-                Đóng
+                {t.closeBtn}
               </button>
             </div>
 
@@ -720,76 +842,87 @@ export const Dashboard: React.FC = () => {
         </div>
       )}
 
-      {/* MODAL THIẾT LẬP TÀI KHOẢN (SETTINGS MODAL) */}
+      {/* MODAL THIẾT LẬP TÀI KHOẢN */}
       {isSettingsModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fade-in">
-          <div className="bg-dark-900 border border-dark-800 rounded-3xl p-6 sm:p-8 max-w-lg w-full flex flex-col justify-between shadow-2xl relative animate-scale-up">
-            
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-in fade-in duration-200">
+          <div 
+            className="border rounded-3xl p-6 sm:p-8 max-w-lg w-full flex flex-col justify-between shadow-2xl relative animate-in zoom-in-95 duration-200"
+            style={{
+              backgroundColor: 'rgba(13, 17, 23, 0.95)',
+              borderColor: 'var(--border)'
+            }}
+          >
             {/* Close Button */}
             <button
               onClick={() => setIsSettingsModalOpen(false)}
-              className="absolute top-4 right-4 text-gray-500 hover:text-white p-1 hover:bg-dark-800 rounded-xl transition-all cursor-pointer"
+              className="absolute top-4 right-4 text-gray-500 hover:text-white p-1.5 hover:bg-white/5 rounded-xl transition-all cursor-pointer border-0"
             >
               <X className="w-5 h-5" />
             </button>
 
             {/* Title */}
-            <h3 className="text-lg font-bold text-white uppercase tracking-wider mb-6 pb-2 border-b border-dark-800 flex items-center gap-2">
-              <Award className="w-5 h-5 text-indigo-400" />
-              Thiết lập tài khoản
+            <h3 className="text-lg font-bold text-white uppercase tracking-wider mb-6 pb-2 border-b border-white/10 flex items-center gap-2">
+              <Award className="w-5 h-5 text-blue-400" />
+              {t.settingsTitle}
             </h3>
 
-            {/* Tabs Toggle */}
-            <div className="flex border-b border-dark-850 mb-6 gap-2">
+            {/* Tabs */}
+            <div className="flex border-b border-white/5 mb-6 gap-2">
               <button
                 onClick={() => setSettingsTab('profile')}
-                className={`py-2 px-4 text-xs font-bold transition-all border-b-2 cursor-pointer ${
+                className={`py-2 px-4 text-xs font-bold transition-all border-b-2 cursor-pointer border-0 bg-transparent ${
                   settingsTab === 'profile'
-                    ? 'border-indigo-500 text-indigo-400'
+                    ? 'border-blue-500 text-blue-400'
                     : 'border-transparent text-gray-400 hover:text-white'
                 }`}
               >
-                Hồ sơ cá nhân
+                <span className="flex items-center gap-1.5">
+                  <UserIcon size={12} />
+                  {t.profileTab}
+                </span>
               </button>
               <button
                 onClick={() => setSettingsTab('password')}
-                className={`py-2 px-4 text-xs font-bold transition-all border-b-2 cursor-pointer ${
+                className={`py-2 px-4 text-xs font-bold transition-all border-b-2 cursor-pointer border-0 bg-transparent ${
                   settingsTab === 'password'
-                    ? 'border-indigo-500 text-indigo-400'
+                    ? 'border-blue-500 text-blue-400'
                     : 'border-transparent text-gray-400 hover:text-white'
                 }`}
               >
-                Bảo mật & Mật khẩu
+                <span className="flex items-center gap-1.5">
+                  <Shield size={12} />
+                  {t.securityTab}
+                </span>
               </button>
             </div>
 
             {/* TAB CONTENT: PROFILE */}
             {settingsTab === 'profile' && (
               <div className="space-y-5 flex-1">
-                {/* Tên hiển thị */}
+                {/* Display name */}
                 <div className="space-y-2">
-                  <label className="text-xs text-gray-400 font-bold uppercase tracking-wider">Tên hiển thị</label>
+                  <label className="text-xs text-gray-400 font-bold uppercase tracking-wider block">{t.displayNameLabel}</label>
                   <input
                     type="text"
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
-                    placeholder="Nhập tên hiển thị của bạn..."
-                    className="w-full py-2.5 px-4 bg-dark-950/60 border border-dark-850 focus:border-indigo-500 text-slate-200 text-sm rounded-xl outline-none transition-all"
+                    placeholder={lang === 'vi' ? 'Nhập tên của bạn...' : 'Enter your name...'}
+                    className="w-full py-2.5 px-4 bg-white/5 border border-white/10 focus:border-blue-500 text-slate-200 text-sm rounded-xl outline-none transition-all"
                   />
                 </div>
 
                 {/* Avatar selection grid */}
                 <div className="space-y-3">
-                  <label className="text-xs text-gray-400 font-bold uppercase tracking-wider block">Chọn ảnh đại diện</label>
+                  <label className="text-xs text-gray-400 font-bold uppercase tracking-wider block">{t.avatarLabel}</label>
                   <div className="grid grid-cols-4 gap-3">
                     {avatarsList.map((av) => (
                       <button
                         key={av.id}
                         onClick={() => setEditAvatar(av.id)}
-                        className={`p-3 rounded-2xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
+                        className={`p-3 rounded-2xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer bg-transparent ${
                           editAvatar === av.id
-                            ? 'bg-indigo-600/20 border-indigo-500 scale-105 shadow-md shadow-indigo-600/10'
-                            : 'bg-dark-950/40 border-dark-850 hover:border-dark-750'
+                            ? 'bg-blue-600/20 border-blue-500 scale-105 shadow-md shadow-blue-600/10'
+                            : 'border-white/5 hover:border-white/20'
                         }`}
                       >
                         <span className="text-2xl">{av.emoji}</span>
@@ -799,19 +932,19 @@ export const Dashboard: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="pt-6 border-t border-dark-800 flex justify-end gap-3">
+                <div className="pt-6 border-t border-white/10 flex justify-end gap-3">
                   <button
                     onClick={() => setIsSettingsModalOpen(false)}
-                    className="py-2 px-5 bg-dark-950 hover:bg-dark-850 border border-dark-800 text-xs font-bold text-gray-400 hover:text-white rounded-xl transition-all cursor-pointer"
+                    className="py-2 px-5 bg-white/5 hover:bg-white/10 border border-white/5 text-xs font-bold text-gray-400 hover:text-white rounded-xl transition-all cursor-pointer"
                   >
-                    Hủy
+                    {t.cancelBtn}
                   </button>
                   <button
                     onClick={handleSaveProfile}
                     disabled={loadingSave}
-                    className="py-2 px-5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white rounded-xl shadow-md shadow-indigo-600/10 transition-all cursor-pointer disabled:opacity-50"
+                    className="py-2 px-5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white rounded-xl shadow-md shadow-indigo-600/10 transition-all cursor-pointer disabled:opacity-50 border-0"
                   >
-                    {loadingSave ? 'Đang lưu...' : 'Lưu hồ sơ'}
+                    {loadingSave ? t.saving : t.saveProfileBtn}
                   </button>
                 </div>
               </div>
@@ -820,43 +953,43 @@ export const Dashboard: React.FC = () => {
             {/* TAB CONTENT: PASSWORD */}
             {settingsTab === 'password' && (
               <div className="space-y-5 flex-1">
-                {/* Mật khẩu cũ */}
+                {/* Current password */}
                 <div className="space-y-2">
-                  <label className="text-xs text-gray-400 font-bold uppercase tracking-wider">Mật khẩu hiện tại</label>
+                  <label className="text-xs text-gray-400 font-bold uppercase tracking-wider block">{t.currentPassLabel}</label>
                   <input
                     type="password"
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full py-2.5 px-4 bg-dark-950/60 border border-dark-850 focus:border-indigo-500 text-slate-200 text-sm rounded-xl outline-none transition-all"
+                    className="w-full py-2.5 px-4 bg-white/5 border border-white/10 focus:border-blue-500 text-slate-200 text-sm rounded-xl outline-none transition-all"
                   />
                 </div>
 
-                {/* Mật khẩu mới */}
+                {/* New password */}
                 <div className="space-y-2">
-                  <label className="text-xs text-gray-400 font-bold uppercase tracking-wider">Mật khẩu mới</label>
+                  <label className="text-xs text-gray-400 font-bold uppercase tracking-wider block">{t.newPassLabel}</label>
                   <input
                     type="password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full py-2.5 px-4 bg-dark-950/60 border border-dark-850 focus:border-indigo-500 text-slate-200 text-sm rounded-xl outline-none transition-all"
+                    className="w-full py-2.5 px-4 bg-white/5 border border-white/10 focus:border-blue-500 text-slate-200 text-sm rounded-xl outline-none transition-all"
                   />
                 </div>
 
-                {/* Xác nhận mật khẩu mới */}
+                {/* Confirm new password */}
                 <div className="space-y-2">
-                  <label className="text-xs text-gray-400 font-bold uppercase tracking-wider">Xác nhận mật khẩu mới</label>
+                  <label className="text-xs text-gray-400 font-bold uppercase tracking-wider block">{t.confirmPassLabel}</label>
                   <input
                     type="password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full py-2.5 px-4 bg-dark-950/60 border border-dark-850 focus:border-indigo-500 text-slate-200 text-sm rounded-xl outline-none transition-all"
+                    className="w-full py-2.5 px-4 bg-white/5 border border-white/10 focus:border-blue-500 text-slate-200 text-sm rounded-xl outline-none transition-all"
                   />
                 </div>
 
-                <div className="pt-6 border-t border-dark-800 flex justify-end gap-3">
+                <div className="pt-6 border-t border-white/10 flex justify-end gap-3">
                   <button
                     onClick={() => {
                       setCurrentPassword('');
@@ -864,16 +997,16 @@ export const Dashboard: React.FC = () => {
                       setConfirmPassword('');
                       setIsSettingsModalOpen(false);
                     }}
-                    className="py-2 px-5 bg-dark-950 hover:bg-dark-850 border border-dark-800 text-xs font-bold text-gray-400 hover:text-white rounded-xl transition-all cursor-pointer"
+                    className="py-2 px-5 bg-white/5 hover:bg-white/10 border border-white/5 text-xs font-bold text-gray-400 hover:text-white rounded-xl transition-all cursor-pointer"
                   >
-                    Hủy
+                    {t.cancelBtn}
                   </button>
                   <button
                     onClick={handlePasswordChange}
                     disabled={loadingPass}
-                    className="py-2 px-5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white rounded-xl shadow-md shadow-indigo-600/10 transition-all cursor-pointer disabled:opacity-50"
+                    className="py-2 px-5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white rounded-xl shadow-md shadow-indigo-600/10 transition-all cursor-pointer disabled:opacity-50 border-0"
                   >
-                    {loadingPass ? 'Đang cập nhật...' : 'Đổi mật khẩu'}
+                    {loadingPass ? t.changing : t.changePassBtn}
                   </button>
                 </div>
               </div>
@@ -882,6 +1015,7 @@ export const Dashboard: React.FC = () => {
           </div>
         </div>
       )}
+
     </div>
   );
 };

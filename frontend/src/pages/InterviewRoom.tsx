@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { Mic, Square, Play, RefreshCw, Send, ArrowLeft, Clock, Info } from 'lucide-react';
 import { fetchAuthSession } from 'aws-amplify/auth';
+import AnimatedBackground from '../components/ui/AnimatedBackground';
 
 interface Question {
   questionId: string;
@@ -218,10 +219,11 @@ export const InterviewRoom: React.FC = () => {
   if (!question) return null;
 
   return (
-    <div className="min-h-screen bg-dark-950 text-gray-100 flex flex-col">
+    <div className="min-h-screen relative text-gray-100 flex flex-col" style={{ backgroundColor: 'var(--bg-base)' }}>
+      <AnimatedBackground />
       
       {/* Top bar */}
-      <header className="border-b border-dark-800 bg-dark-900/40 backdrop-blur-md h-16 flex items-center justify-between px-4 sm:px-6 lg:px-8">
+      <header className="relative z-10 border-b border-slate-800 bg-slate-900/40 backdrop-blur-md h-16 flex items-center justify-between px-4 sm:px-6 lg:px-8">
         <button
           onClick={() => navigate('/')}
           className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition-colors border-0 bg-transparent cursor-pointer"
@@ -231,7 +233,7 @@ export const InterviewRoom: React.FC = () => {
         </button>
         
         <div className="flex items-center gap-2">
-          <Clock className="w-4 h-4 text-brand-500" />
+          <Clock className="w-4 h-4 text-blue-500" />
           <span className={`text-sm font-bold font-mono ${timeLeft < 15 ? 'text-red-500 animate-pulse' : 'text-gray-200'}`}>
             Thời gian còn lại: {formatTime(timeLeft)}
           </span>
@@ -239,10 +241,10 @@ export const InterviewRoom: React.FC = () => {
       </header>
 
       {/* Main layout */}
-      <main className="flex-1 max-w-4xl mx-auto w-full px-4 py-8 flex flex-col justify-between gap-8">
+      <main className="relative z-10 flex-1 max-w-4xl mx-auto w-full px-4 py-8 flex flex-col justify-between gap-8">
         
         {/* Card câu hỏi */}
-        <div className="bg-dark-900/40 border border-brand-500/10 rounded-3xl p-6 sm:p-8 shadow-xl shadow-brand-900/5 mt-4">
+        <div className="bg-slate-900/40 border border-slate-800/80 rounded-3xl p-6 sm:p-8 shadow-xl shadow-blue-950/10 mt-4">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
@@ -266,8 +268,8 @@ export const InterviewRoom: React.FC = () => {
             {question.title}
           </h2>
 
-          <div className="bg-dark-950/50 border border-dark-850 rounded-2xl p-4 flex gap-3 text-xs text-gray-400">
-            <Info className="w-5 h-5 text-brand-500 shrink-0" />
+          <div className="bg-slate-950/50 border border-slate-800 rounded-2xl p-4 flex gap-3 text-xs text-gray-400">
+            <Info className="w-5 h-5 text-blue-500 shrink-0" />
             <div>
               <p className="font-semibold text-gray-300 mb-1">Gợi ý cách trả lời:</p>
               <p>Nói rõ ràng, trình bày logic theo các bước: Khái niệm &rarr; Cách thức hoạt động &rarr; So sánh/Ví dụ thực tế &rarr; Trade-offs.</p>
@@ -276,7 +278,7 @@ export const InterviewRoom: React.FC = () => {
         </div>
 
         {/* Khu vực Ghi âm & Tương tác */}
-        <div className="bg-dark-900/40 border border-dark-800 rounded-3xl p-8 flex flex-col items-center justify-center gap-6 min-h-[300px] relative overflow-hidden">
+        <div className="bg-slate-900/40 border border-slate-800 rounded-3xl p-8 flex flex-col items-center justify-center gap-6 min-h-[300px] relative overflow-hidden">
           
           {error && (
             <div className="absolute top-4 left-4 right-4 p-3 bg-red-950/40 border border-red-500/30 rounded-xl text-red-200 text-xs text-center">
@@ -290,7 +292,7 @@ export const InterviewRoom: React.FC = () => {
               {[...Array(9)].map((_, i) => (
                 <div
                   key={i}
-                  className="w-1.5 bg-gradient-to-t from-brand-600 to-purple-400 rounded-full animate-bounce"
+                  className="w-1.5 bg-gradient-to-t from-blue-600 to-cyan-400 rounded-full animate-bounce"
                   style={{
                     height: '100%',
                     animationDuration: `${0.6 + i * 0.15}s`,
@@ -303,7 +305,7 @@ export const InterviewRoom: React.FC = () => {
 
           {/* Player nghe lại khi đã dừng ghi âm */}
           {recordingStopped && audioUrl && (
-            <div className="w-full max-w-md bg-dark-950/80 border border-dark-800 rounded-2xl p-4 flex flex-col items-center gap-3">
+            <div className="w-full max-w-md bg-slate-950/80 border border-slate-800 rounded-2xl p-4 flex flex-col items-center gap-3">
               <span className="text-xs text-gray-400 font-semibold">Nghe lại câu trả lời của bạn:</span>
               <audio src={audioUrl} controls className="w-full focus:outline-none" />
             </div>
@@ -317,7 +319,7 @@ export const InterviewRoom: React.FC = () => {
               <button
                 onClick={handleResetRecording}
                 disabled={loading}
-                className="flex flex-col items-center gap-1 bg-dark-950 hover:bg-dark-800 border border-dark-800 text-gray-400 hover:text-white p-3 rounded-full transition-all cursor-pointer"
+                className="flex flex-col items-center gap-1 bg-slate-950 hover:bg-slate-800 border border-slate-800 text-gray-400 hover:text-white p-3 rounded-full transition-all cursor-pointer"
                 title="Ghi âm lại"
               >
                 <RefreshCw className="w-5 h-5" />
@@ -329,7 +331,7 @@ export const InterviewRoom: React.FC = () => {
             {!isRecording && !recordingStopped ? (
               <button
                 onClick={handleStartRecording}
-                className="w-20 h-20 rounded-full bg-gradient-to-tr from-brand-600 to-purple-500 hover:from-brand-700 hover:to-purple-600 flex items-center justify-center shadow-lg shadow-brand-500/20 hover:scale-105 transition-all text-white cursor-pointer"
+                className="w-20 h-20 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 hover:from-blue-700 hover:to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20 hover:scale-105 transition-all text-white cursor-pointer"
                 title="Bắt đầu nói"
               >
                 <Mic className="w-8 h-8" />
@@ -346,7 +348,7 @@ export const InterviewRoom: React.FC = () => {
 
             {/* Preview nút Play nếu chưa bấm submit */}
             {recordingStopped && !audioUrl && (
-              <div className="w-10 h-10 rounded-full bg-dark-850 flex items-center justify-center text-gray-500">
+              <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-gray-500">
                 <Play className="w-5 h-5" />
               </div>
             )}
@@ -373,7 +375,7 @@ export const InterviewRoom: React.FC = () => {
           <button
             onClick={handleSubmit}
             disabled={!audioBlob || loading}
-            className="flex items-center gap-2 bg-gradient-to-r from-brand-600 to-purple-600 hover:from-brand-700 hover:to-purple-700 disabled:opacity-50 text-white font-semibold rounded-2xl py-3.5 px-8 shadow-lg shadow-brand-600/20 hover:shadow-brand-600/35 transition-all duration-300 cursor-pointer"
+            className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-50 text-white font-semibold rounded-2xl py-3.5 px-8 shadow-lg shadow-blue-600/20 hover:shadow-blue-600/35 transition-all duration-300 cursor-pointer"
           >
             {loading ? (
               <>
