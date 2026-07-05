@@ -46,6 +46,24 @@ interface Translations {
     copyright: string
   }
   topicNames: Record<string, string>
+  questions: {
+    badge: string
+    heading1: string
+    heading2: string
+    subtitle: string
+    title: string
+    desc: string
+    all: string
+    loading: string
+    tryAgain: string
+    noQuestions: string
+    seconds: string
+    topic: string
+    startPractice: string
+    alertLogin: string
+    alertApiError: string
+    alertSessionError: string
+  }
 }
 
 const vi: Translations = {
@@ -117,6 +135,24 @@ const vi: Translations = {
     testing: 'Testing', performance: 'Performance', seo: 'SEO',
     security: 'Bảo Mật', career: 'Career & Non-Tech',
   },
+  questions: {
+    badge: 'HỆ THỐNG LUYỆN TẬP',
+    heading1: 'Rèn Luyện Bản Lĩnh',
+    heading2: 'Phỏng Vấn Công Nghệ',
+    subtitle: 'Lựa chọn các câu hỏi thực tế theo chủ đề để bắt đầu buổi phỏng vấn giả lập cùng AI Coach.',
+    title: 'Thư Viện Câu Hỏi',
+    desc: 'Chọn câu hỏi theo chủ đề để bắt đầu luyện tập phỏng vấn',
+    all: 'Tất Cả',
+    loading: 'Đang tải danh sách câu hỏi...',
+    tryAgain: 'Thử lại',
+    noQuestions: 'Không tìm thấy câu hỏi nào thuộc danh mục này.',
+    seconds: 'giây',
+    topic: 'Chủ đề:',
+    startPractice: 'Bắt đầu luyện tập',
+    alertLogin: 'Vui lòng đăng nhập để bắt đầu phỏng vấn AI!',
+    alertApiError: 'Lỗi cấu hình API. Không thể bắt đầu phỏng vấn.',
+    alertSessionError: 'Không thể khởi tạo phiên phỏng vấn'
+  }
 }
 
 const en: Translations = {
@@ -188,6 +224,24 @@ const en: Translations = {
     testing: 'Testing', performance: 'Performance', seo: 'SEO',
     security: 'Security', career: 'Career & Non-Tech',
   },
+  questions: {
+    badge: 'PRACTICE SYSTEM',
+    heading1: 'Master Your Skills',
+    heading2: 'In Tech Interviews',
+    subtitle: 'Select real-world questions by topic to start a mock interview with AI Coach.',
+    title: 'Question Library',
+    desc: 'Select questions by topic to start practicing interviews',
+    all: 'All',
+    loading: 'Loading question list...',
+    tryAgain: 'Try again',
+    noQuestions: 'No questions found in this category.',
+    seconds: 'seconds',
+    topic: 'Topic:',
+    startPractice: 'Start practice',
+    alertLogin: 'Please sign in to start AI interview!',
+    alertApiError: 'API configuration error. Cannot start interview.',
+    alertSessionError: 'Cannot initialize interview session'
+  }
 }
 
 const data: Record<Lang, Translations> = { vi, en }

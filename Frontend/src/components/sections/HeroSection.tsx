@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { ArrowRight } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import Button from '../ui/Button'
 import Badge from '../ui/Badge'
 import StatsBar from './StatsBar'
@@ -49,6 +50,11 @@ export default function HeroSection() {
     return () => clearInterval(interval)
   }, [])
 
+  const navigate = useNavigate()
+  const handleViewQuestions = () => {
+    navigate('/questions')
+  }
+
   return (
     <section className="pt-16 pb-14 text-center max-w-3xl mx-auto px-6">
       {/* Badge */}
@@ -66,28 +72,27 @@ export default function HeroSection() {
       </div>
 
       {/* Rotating Text Groups */}
-      <div className="mb-4 h-10 md:h-12 relative overflow-hidden">
-        {rotatingGroups.map((group, index) => (
-          <span
-            key={index}
-            className="rotating-word text-xl md:text-2xl font-bold tracking-tight gap-3"
-            style={{
-              opacity: index === currentIndex ? undefined : 0,
-              animation: index === currentIndex ? undefined : 'none',
-            }}
-          >
-            {group.words.map((word, wi) => (
-              <span key={wi} className="inline-flex items-center gap-3">
-                {wi > 0 && (
-                  <span className="opacity-30" style={{ color: 'var(--text-muted)' }}>
-                    ·
-                  </span>
-                )}
-                <span style={{ color: word.color }}>{word.text}</span>
-              </span>
-            ))}
-          </span>
-        ))}
+      <div className="mb-10 md:mb-12 h-10 md:h-12 relative overflow-hidden">
+        {rotatingGroups.map((group, index) => {
+          if (index !== currentIndex) return null
+          return (
+            <span
+              key={currentIndex}
+              className="rotating-word text-sm sm:text-lg md:text-2xl font-bold tracking-tight gap-3 whitespace-nowrap"
+            >
+              {group.words.map((word, wi) => (
+                <span key={wi} className="inline-flex items-center gap-3">
+                  {wi > 0 && (
+                    <span className="opacity-30" style={{ color: 'var(--text-muted)' }}>
+                      ·
+                    </span>
+                  )}
+                  <span style={{ color: word.color }}>{word.text}</span>
+                </span>
+              ))}
+            </span>
+          )
+        })}
       </div>
 
       {/* Heading */}
@@ -120,6 +125,7 @@ export default function HeroSection() {
           variant="primary"
           size="md"
           className="group"
+          onClick={handleViewQuestions}
           icon={
             <ArrowRight
               size={16}

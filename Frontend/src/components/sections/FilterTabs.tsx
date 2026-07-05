@@ -12,8 +12,8 @@ import {
   Cloud,
   Brain,
   Award,
-  LucideIcon,
 } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 
 interface FilterTabsProps {
   active: Category
