@@ -18,6 +18,14 @@ node_modules/
 /frontend/node_modules/
 /frontend/dist/
 /frontend/build/
+/Frontend/node_modules/
+/Frontend/dist/
+/Frontend/build/
+**/node_modules/
+**/.cache/
+**/.vite/
+**/dist/
+**/build/
 .npm
 /frontend/.svelte-kit/
 /frontend/.next/
