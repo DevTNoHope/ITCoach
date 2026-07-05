@@ -6,7 +6,8 @@ import {
   signOut, 
   getCurrentUser, 
   fetchUserAttributes,
-  fetchAuthSession
+  fetchAuthSession,
+  signInWithRedirect
 } from 'aws-amplify/auth';
 
 interface User {
@@ -20,6 +21,7 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<User>;
+  loginWithGoogle: () => Promise<void>;
   register: (email: string, password: string, name: string) => Promise<any>;
   confirmRegister: (email: string, code: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -48,6 +50,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
       
       setUser(userData);
+
+      // Auto sync user to DynamoDB once per session
+      const syncKey = `synced_${userData.userId}`;
+      if (!sessionStorage.getItem(syncKey)) {
+        await syncUserToDynamoDB(userData.userId, userData.email, userData.name);
+        sessionStorage.setItem(syncKey, 'true');
+      }
+      
       return userData;
     } catch (error) {
       setUser(null);
@@ -149,20 +159,52 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const loginWithGoogle = async () => {
+    setLoading(true);
+    try {
+      // Use Amplify's built-in helper with options.prompt to force Google account chooser
+      await signInWithRedirect({ 
+        provider: { custom: 'GoogleOIDC' },
+        options: {
+          prompt: 'select_account'
+        }
+      });
+    } catch (error) {
+      setLoading(false);
+      console.error('Error signing in with Google:', error);
+      throw error;
+    }
+  };
+
   const logout = async () => {
     setLoading(true);
     try {
-      await signOut();
-      setUser(null);
+      // 1. Try to sign out locally and globally in Amplify
+      await signOut({ global: true });
     } catch (error) {
-      console.error('Error signing out:', error);
+      console.warn('Amplify local/global signOut error (ignoring to proceed with Cognito logout):', error);
     } finally {
-      setLoading(false);
+      // 2. Clear local auth state
+      setUser(null);
+
+      // Manually clean up any leftover Cognito/Amplify keys in localStorage
+      Object.keys(localStorage).forEach((key) => {
+        if (key.startsWith('CognitoIdentityServiceProvider') || key.startsWith('amplify')) {
+          localStorage.removeItem(key);
+        }
+      });
+
+      // 3. Redirect to Cognito Hosted UI /logout endpoint to clear AWS session cookies
+      const domain = import.meta.env.VITE_COGNITO_DOMAIN;
+      const clientId = import.meta.env.VITE_COGNITO_APP_CLIENT_ID;
+      const logoutUri = encodeURIComponent(import.meta.env.VITE_OAUTH_REDIRECT_SIGN_OUT || 'http://localhost:5173/');
+      
+      window.location.href = `https://${domain}/logout?client_id=${clientId}&logout_uri=${logoutUri}`;
     }
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, confirmRegister, logout, checkUser }}>
+    <AuthContext.Provider value={{ user, loading, login, loginWithGoogle, register, confirmRegister, logout, checkUser }}>
       {children}
     </AuthContext.Provider>
   );
