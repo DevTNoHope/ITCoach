@@ -50,28 +50,109 @@ export const QuizPractice: React.FC = () => {
   const [result, setResult] = useState<QuizResponse | null>(null);
 
   // Danh mục chuyên ngành & chủ đề (Static để UX load tức thì)
-  const specialties = [
+  // State chứa dữ liệu tải động từ DynamoDB
+  const [dbTopics, setDbTopics] = useState<any[]>([]);
+
+  // Tải dữ liệu topics và questions động từ database khi mount trang
+  useEffect(() => {
+    const loadInitialData = async () => {
+      const apiUrl = import.meta.env.VITE_API_URL;
+      if (!apiUrl) return;
+      try {
+        setLoading(true);
+        const session = await fetchAuthSession();
+        const token = session.tokens?.idToken?.toString();
+        const response = await fetch(`${apiUrl}/questions`, {
+          headers: {
+            'Authorization': token || ''
+          }
+        });
+        if (response.ok) {
+          let data = await response.json();
+          if (data && typeof data.body === 'string' && data.statusCode) {
+            data = JSON.parse(data.body);
+          }
+          if (data) {
+            if (Array.isArray(data.topics)) setDbTopics(data.topics);
+          }
+        }
+      } catch (e) {
+        console.error("Error loading categories dynamically:", e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadInitialData();
+  }, []);
+
+  const formatSpecialtyName = (id: string): string => {
+    const mapping: Record<string, string> = {
+      frontend: 'Frontend Developer',
+      backend: 'Backend Developer',
+      fullstack: 'Fullstack Developer',
+      devops: 'DevOps Engineer',
+      mobile: 'Mobile Developer',
+      'qa-qc': 'QA/QC Engineer',
+      'data-engineer': 'Data Engineer',
+      'data-analyst': 'Data Analyst',
+      'ai-ml': 'AI/ML Engineer',
+      cybersecurity: 'Cyber Security'
+    };
+    return mapping[id] || id.charAt(0).toUpperCase() + id.slice(1);
+  };
+
+  // Cấu hình tĩnh dự phòng
+  const fallbackSpecialties = [
     { id: 'frontend', name: 'Frontend Developer' },
     { id: 'backend', name: 'Backend Developer' },
-    { id: 'devops', name: 'DevOps Engineer' }
+    { id: 'fullstack', name: 'Fullstack Developer' },
+    { id: 'devops', name: 'DevOps Engineer' },
+    { id: 'mobile', name: 'Mobile Developer' },
+    { id: 'qa-qc', name: 'QA/QC Engineer' },
+    { id: 'data-engineer', name: 'Data Engineer' },
+    { id: 'data-analyst', name: 'Data Analyst' },
+    { id: 'ai-ml', name: 'AI/ML Engineer' },
+    { id: 'cybersecurity', name: 'Cyber Security' }
   ];
 
-  const topics: Record<string, { id: string; name: string; desc: string }[]> = {
+  const fallbackTopics: Record<string, { id: string; name: string; desc: string }[]> = {
     frontend: [
-      { id: 'topic-fe-html-css', name: 'HTML/CSS Fundamentals', desc: 'Kiến thức cốt lõi về layout, responsive, Flexbox, Grid...' },
-      { id: 'topic-fe-javascript', name: 'JavaScript Core & ES6+', desc: 'Scope, Closure, Prototype, Promise, Async/Await...' },
-      { id: 'topic-fe-react', name: 'React.js Framework', desc: 'Virtual DOM, Components, Hooks, State Management...' }
+      { id: 'topic-fe-html-css', name: 'HTML/CSS Fundamentals', desc: 'Nền tảng HTML/CSS, Flexbox, Grid, Responsive Design và các phương pháp quản lý CSS CSS Specificity, BEM.' },
+      { id: 'topic-fe-javascript', name: 'JavaScript Core & ES6+', desc: 'Kiến thức cốt lõi về JS engine, Prototype, Scope, Closure, Asynchronous (Promise, Async/Await).' },
+      { id: 'topic-fe-react', name: 'React.js Core & State Management', desc: 'Lý thuyết React, Virtual DOM, Component Lifecycle, Hooks, và các phương án quản lý State (Redux, Context API).' }
     ],
     backend: [
-      { id: 'topic-be-oop-design', name: 'OOP & Design Patterns', desc: '4 tính chất OOP, SOLID principles, Singleton, Factory...' },
-      { id: 'topic-be-api-rest', name: 'REST API Design', desc: 'Thiết kế RESTful endpoint, HTTP methods, Status codes, JWT...' },
-      { id: 'topic-be-database', name: 'Database & Caching', desc: 'Indexing tối ưu, Query optimization, Redis caching...' }
-    ],
-    devops: [
-      { id: 'topic-do-cicd', name: 'CI/CD Pipelines', desc: 'Khái niệm CI/CD, tự động hóa build/test, GitHub Actions...' },
-      { id: 'topic-do-iac', name: 'Infrastructure as Code', desc: 'Quản lý hạ tầng bằng code sử dụng Terraform, Ansible...' }
+      { id: 'topic-be-database', name: 'Databases, Indexing & Caching', desc: 'Kiến thức hệ CSDL SQL & NoSQL, tối ưu hóa câu lệnh, Indexing hoạt động thế nào, chiến lược caching với Redis.' },
+      { id: 'topic-be-api-design', name: 'API Design & Architecture Styles', desc: 'Thiết kế RESTful API chuẩn, phân biệt với GraphQL, gRPC và các kiến trúc Microservices cơ bản.' },
+      { id: 'topic-be-security', name: 'Backend Security & Authentication', desc: 'Cơ chế xác thực JWT, OAuth2, Session và các phương án bảo mật chống SQLi, XSS, CSRF.' }
     ]
   };
+
+  const activeCategories = dbTopics.length > 0 
+    ? Array.from(new Set(dbTopics.map(t => t.specialty))).filter(Boolean)
+    : fallbackSpecialties.map(s => s.id);
+
+  const specialties = dbTopics.length > 0
+    ? activeCategories.map(catId => ({
+        id: catId,
+        name: formatSpecialtyName(catId)
+      }))
+    : fallbackSpecialties;
+
+  const topics: Record<string, { id: string; name: string; desc: string }[]> = {};
+  activeCategories.forEach(catId => {
+    if (dbTopics.length > 0) {
+      topics[catId] = dbTopics
+        .filter(t => t.specialty === catId)
+        .map(t => ({
+          id: t.topicId,
+          name: t.name,
+          desc: t.description || t.desc || ''
+        }));
+    } else {
+      topics[catId] = fallbackTopics[catId] || [];
+    }
+  });
 
   // Tự động chọn chủ đề đầu tiên khi đổi chuyên ngành (chỉ chạy khi không có query param từ URL)
   useEffect(() => {
@@ -81,7 +162,7 @@ export const QuizPractice: React.FC = () => {
         setSelectedTopic(topics[selectedCategory][0].id);
       }
     }
-  }, [selectedCategory, location.search]);
+  }, [selectedCategory, dbTopics, location.search]);
 
   // Hàm core thực hiện fetch câu hỏi và bắt đầu làm bài
   const fetchAndStartQuiz = async (category: string, topicId: string) => {

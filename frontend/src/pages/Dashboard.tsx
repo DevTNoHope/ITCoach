@@ -16,6 +16,7 @@ interface Question {
   difficulty: string;
   suggestedDuration: number;
   type: string;
+  options?: string[];
 }
 
 interface HistoryItem {
@@ -39,6 +40,7 @@ export const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   
   const [questions, setQuestions] = useState<Question[]>([]);
+  const [topics, setTopics] = useState<any[]>([]);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [gamification, setGamification] = useState<GamificationStats | null>(null);
   const [loadingQuestions, setLoadingQuestions] = useState(true);
@@ -92,7 +94,7 @@ export const Dashboard: React.FC = () => {
     viewAllHistory: lang === 'vi' ? 'Xem tất cả lịch sử' : 'View all history',
     stackSelectTitle: lang === 'vi' ? 'Chọn stack, luyện đúng trọng tâm' : 'Choose stack, focus learning',
     stackSelectDesc: lang === 'vi' ? 'Chọn chủ đề chuyên ngành để học lý thuyết hoặc bắt đầu Mock Interview theo Lĩnh vực' : 'Select tech stack topics to study theory or start a field-specific Mock Interview',
-    mockInterview: (cat: string) => lang === 'vi' ? `Mock Interview ${cat}` : `Mock Interview ${cat}`,
+    mockInterview: (cat: string) => lang === 'vi' ? (cat === 'ALL' ? 'Mock Interview Tổng hợp' : `Mock Interview ${cat}`) : (cat === 'ALL' ? 'Mock Interview (Mix)' : `Mock Interview ${cat}`),
     theoryStudy: lang === 'vi' ? 'Học lý thuyết' : 'Study Theory',
     quizTest: lang === 'vi' ? 'Trắc nghiệm' : 'Quiz Test',
     loadingHistory: lang === 'vi' ? 'Đang tải lịch sử...' : 'Loading history...',
@@ -128,11 +130,31 @@ export const Dashboard: React.FC = () => {
     catAll: lang === 'vi' ? 'Tất Cả' : 'All Topics'
   };
 
+  const formatSpecialtyName = (id: string): string => {
+    const mapping: Record<string, string> = {
+      frontend: 'Frontend',
+      backend: 'Backend',
+      fullstack: 'Fullstack',
+      devops: 'DevOps',
+      mobile: 'Mobile',
+      'qa-qc': 'QA/QC',
+      'data-engineer': 'Data Eng',
+      'data-analyst': 'Data Analyst',
+      'ai-ml': 'AI/ML',
+      cybersecurity: 'Cyber Security'
+    };
+    return mapping[id] || id.charAt(0).toUpperCase() + id.slice(1);
+  };
+
+  const activeCategories = Array.from(new Set(topics.map(t => t.specialty))).filter(Boolean);
+
   const categories = [
     { id: 'all', name: t.catAll, count: questions.length },
-    { id: 'frontend', name: 'Frontend', count: questions.filter(q => q.category === 'frontend').length },
-    { id: 'backend', name: 'Backend', count: questions.filter(q => q.category === 'backend').length },
-    { id: 'devops', name: 'DevOps', count: questions.filter(q => q.category === 'devops').length }
+    ...activeCategories.map(catId => ({
+      id: catId,
+      name: formatSpecialtyName(catId),
+      count: questions.filter(q => q.category === catId).length
+    }))
   ];
 
   // Fetch câu hỏi từ API Gateway
@@ -166,21 +188,35 @@ export const Dashboard: React.FC = () => {
       const mapQuestionToTopic = (qId: string, category: string): string => {
         if (qId === 'q-fe-001' || qId === 'q-fe-002') return 'topic-fe-react';
         if (qId === 'q-fe-003') return 'topic-fe-html-css';
-        if (qId === 'q-be-001' || qId === 'q-be-003') return 'topic-be-api-rest';
+        if (qId === 'q-be-001' || qId === 'q-be-003') return 'topic-be-api-design';
         if (qId === 'q-be-002') return 'topic-be-database';
         if (qId === 'q-do-001') return 'topic-do-cicd';
         if (qId === 'q-do-002') return 'topic-do-iac';
         
         if (category === 'frontend') return 'topic-fe-javascript';
-        if (category === 'backend') return 'topic-be-oop-design';
+        if (category === 'backend') return 'topic-be-database';
+        if (category === 'fullstack') return 'topic-fs-architecture';
+        if (category === 'devops') return 'topic-do-cicd';
+        if (category === 'mobile') return 'topic-mb-react-native';
+        if (category === 'qa-qc') return 'topic-qa-testing-types';
+        if (category === 'data-engineer') return 'topic-de-etl';
+        if (category === 'data-analyst') return 'topic-da-sql';
+        if (category === 'ai-ml') return 'topic-ai-ml-fundamentals';
+        if (category === 'cybersecurity') return 'topic-sec-network';
         return 'topic-do-cicd';
       };
 
       let list: any[] = [];
-      if (data && Array.isArray(data.questions)) {
-        list = data.questions;
-      } else if (Array.isArray(data)) {
-        list = data;
+      let loadedTopics: any[] = [];
+      if (data) {
+        if (Array.isArray(data.questions)) {
+          list = data.questions;
+        } else if (Array.isArray(data)) {
+          list = data;
+        }
+        if (Array.isArray(data.topics)) {
+          loadedTopics = data.topics;
+        }
       }
 
       const normalized = list.map((q: any) => ({
@@ -190,6 +226,9 @@ export const Dashboard: React.FC = () => {
       }));
 
       setQuestions(normalized);
+      if (loadedTopics.length > 0) {
+        setTopics(loadedTopics);
+      }
     } catch (err: any) {
       console.error(err);
       setError(err.message || 'Error connecting to server.');
@@ -386,18 +425,12 @@ export const Dashboard: React.FC = () => {
     }
   };
 
-  const topicsList = [
-    { id: 'topic-fe-html-css', category: 'frontend', name: 'HTML & CSS', desc: 'Layout, responsive, Flexbox, Grid...' },
-    { id: 'topic-fe-javascript', category: 'frontend', name: 'JavaScript Core', desc: 'Scope, Closures, Promise, Async/Await...' },
-    { id: 'topic-fe-react', category: 'frontend', name: 'React.js', desc: 'Virtual DOM, Hooks, State Management...' },
-    
-    { id: 'topic-be-oop-design', category: 'backend', name: 'OOP & Patterns', desc: 'SOLID principles, Singleton, Factory...' },
-    { id: 'topic-be-api-rest', category: 'backend', name: 'REST API Design', desc: 'Thiết kế RESTful, JWT, HTTP status codes...' },
-    { id: 'topic-be-database', category: 'backend', name: 'Database & Caching', desc: 'Indexing tối ưu, Redis caching, SQL vs NoSQL...' },
-    
-    { id: 'topic-do-cicd', category: 'devops', name: 'CI/CD Pipelines', desc: 'CI/CD Concepts, GitHub Actions...' },
-    { id: 'topic-do-iac', category: 'devops', name: 'Infrastructure as Code', desc: 'Terraform, Ansible, CloudFormation...' }
-  ];
+  const topicsList = topics.map(t => ({
+    id: t.topicId,
+    category: t.specialty,
+    name: t.name,
+    desc: t.description || t.desc || ''
+  }));
 
   const filteredTopics = selectedCategory === 'all'
     ? topicsList
@@ -676,7 +709,7 @@ export const Dashboard: React.FC = () => {
                       : 'bg-white/5 border-white/5 text-gray-400 hover:text-white hover:border-white/10'
                   }`}
                 >
-                  {cat.name}
+                  {cat.name} ({cat.count})
                 </button>
               ))}
             </div>
@@ -686,7 +719,7 @@ export const Dashboard: React.FC = () => {
               className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white rounded-xl shadow-lg shadow-indigo-600/25 transition-all flex items-center gap-1 cursor-pointer border-0"
             >
               <Play className="w-3 h-3 fill-white" />
-              {t.mockInterview(selectedCategory !== 'all' ? selectedCategory.toUpperCase() : 'FRONTEND')}
+              {t.mockInterview(selectedCategory !== 'all' ? selectedCategory.toUpperCase() : 'ALL')}
             </button>
           </div>
         </div>
@@ -711,7 +744,8 @@ export const Dashboard: React.FC = () => {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredTopics.map((topic) => {
-              const essayCount = questions.filter(q => q.topicId === topic.id && q.type === 'ESSAY').length;
+              const essayCount = questions.filter(q => q.topicId === topic.id && (q.type === 'ESSAY' || !q.options || q.options.length === 0)).length;
+              const quizCount = questions.filter(q => q.topicId === topic.id && (q.type === 'QUIZ' || q.type === 'MULTIPLE_CHOICE' || (q.options && q.options.length > 0))).length;
               return (
                 <div
                   key={topic.id}
@@ -723,7 +757,7 @@ export const Dashboard: React.FC = () => {
                         {topic.category}
                       </span>
                       <span className="text-[10px] text-gray-500 font-semibold">
-                        {t.essayQuestionsCount(essayCount)}
+                        {essayCount} tự luận • {quizCount} trắc nghiệm
                       </span>
                     </div>
 

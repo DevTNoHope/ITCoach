@@ -57,6 +57,8 @@ def lambda_handler(event, context):
         
         # Nếu là phỏng vấn thử (Mock Interview) -> Lấy ngẫu nhiên bộ câu hỏi tự luận (ESSAY)
         if session_type == 'MOCK':
+            # Ngẫu nhiên chọn từ 3 đến 5 câu hỏi
+            question_count = random.randint(3, 5)
             print(f"Selecting {question_count} random essay questions for category {category}...")
             # Query GSI category-index
             response = questions_table.query(
